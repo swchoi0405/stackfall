@@ -4,6 +4,7 @@ import { Game } from './game.js';
 import { fitCanvas, drawBoard, drawMini } from './render.js';
 import { setupInput, setupGestures } from './input.js';
 import { Sound } from './audio.js';
+import { setupFitBoard } from './layout.js';
 
 const BEST_KEY = 'stackfall-best';
 
@@ -65,9 +66,14 @@ function togglePause() {
   }
 }
 
-// Enter / R / overlay button
+// Enter / R / overlay button (and Space / hard drop while not playing).
+// Right after a game over, ignore it for a moment: a player still mashing
+// hard drop should see the result instead of instantly starting a new game.
+const RESTART_GUARD_MS = 800;
+let overAt = 0;
 function primary() {
   if (state === 'playing' && game.paused) togglePause();
+  else if (state === 'over' && performance.now() - overAt < RESTART_GUARD_MS) return;
   else if (state !== 'playing') startGame();
 }
 
@@ -111,11 +117,20 @@ const input = setupInput(game, $('controls'), {
   isPlaying: () => state === 'playing' && !game.paused,
 });
 
+// Only touch the page when a number actually changed (like checking a flag
+// before redrawing an LCD on Arduino, instead of rewriting it every loop).
+const statEls = { score: $('score'), level: $('level'), lines: $('lines'), best: $('best') };
+const shown = {};
+function setStat(key, value) {
+  if (shown[key] === value) return;
+  shown[key] = value;
+  statEls[key].textContent = typeof value === 'number' ? value.toLocaleString() : value;
+}
 function updateStats() {
-  $('score').textContent = game.score.toLocaleString();
-  $('level').textContent = game.level;
-  $('lines').textContent = game.lines;
-  $('best').textContent = Math.max(best, game.score).toLocaleString();
+  setStat('score', game.score);
+  setStat('level', game.level);
+  setStat('lines', game.lines);
+  setStat('best', Math.max(best, game.score));
 }
 
 function drawSide() {
@@ -143,6 +158,7 @@ function frame(now) {
     game.update(dt);
     if (game.over) {
       state = 'over';
+      overAt = performance.now();
       const isBest = game.score > best;
       if (isBest) {
         best = game.score;
@@ -159,6 +175,7 @@ function frame(now) {
 }
 
 const isTouch = document.documentElement.classList.contains('touch');
+const refit = setupFitBoard();
 
 // ---------- Control mode on phones: 'buttons' or 'gesture' ----------
 const MODE_KEY = 'stackfall-control';
@@ -174,6 +191,7 @@ function applyMode(mode) {
   document.body.classList.toggle('mode-gesture', mode === 'gesture');
   for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('active', b.dataset.mode === mode);
   $('mode-help').textContent = MODE_HELP[mode];
+  refit();
 }
 if (isTouch) {
   $('mode-switch').hidden = false;

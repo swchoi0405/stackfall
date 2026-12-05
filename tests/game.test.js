@@ -164,3 +164,49 @@ test('emits events for sound effects', () => {
   assert.ok(events.some(([n]) => n === 'hardDrop'));
   assert.ok(events.some(([n]) => n === 'lock' || n === 'clear'));
 });
+
+test('I piece rotates off the right wall using a kick', () => {
+  const g = new Game(seeded(1));
+  g.piece = { type: 'I', rot: 1, x: 7, y: 10 }; // vertical, in the last column
+  assert.equal(g.rotate(1), true);
+  assert.equal(g.piece.rot, 2);
+  assert.equal(g.collidesAt(g.piece.x, g.piece.y, g.piece.rot), false);
+});
+
+test('clearing four lines gives 800 x level points', () => {
+  const g = new Game(seeded(1));
+  for (let k = 1; k <= 4; k++) {
+    g.board[TOTAL_ROWS - k] = Array(COLS).fill(2);
+    g.board[TOTAL_ROWS - k][0] = 0;
+  }
+  g.piece = { type: 'I', rot: 1, x: -2, y: 0 };
+  const before = g.score;
+  const dist = g.hardDrop();
+  assert.equal(g.lines, 4);
+  assert.equal(g.score - before, dist * 2 + 800);
+});
+
+test('tenth line raises the level and emits levelUp', () => {
+  const g = new Game(seeded(1));
+  const events = [];
+  g.onEvent = (name, detail) => events.push([name, detail]);
+  g.lines = 9;
+  g.board[TOTAL_ROWS - 1] = Array(COLS).fill(2);
+  g.board[TOTAL_ROWS - 1][0] = 0;
+  g.piece = { type: 'I', rot: 1, x: -2, y: 0 };
+  g.hardDrop();
+  assert.equal(g.level, 2);
+  assert.deepEqual(events.find(([n]) => n === 'levelUp'), ['levelUp', 2]);
+});
+
+test('paused game ignores input and gravity', () => {
+  const g = new Game(seeded(1));
+  g.togglePause();
+  const { x, y } = g.piece;
+  assert.equal(g.moveLeft(), false);
+  assert.equal(g.rotate(1), false);
+  g.update(5000);
+  assert.deepEqual([g.piece.x, g.piece.y], [x, y]);
+  g.togglePause();
+  assert.equal(g.moveLeft(), true);
+});
