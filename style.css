@@ -318,3 +318,21 @@ html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px
     html.touch { --extra-top: 28px; }
   }
 }
+
+/* ---------- Online leaderboard (inside the overlay) ---------- */
+.rank { margin-top: 14px; width: min(280px, 100%); padding: 8px 10px; border-radius: 10px; background: rgba(17, 19, 24, 0.9); border: 1px solid var(--line); }
+.rank[hidden], .rank-form[hidden] { display: none; }
+.rank h3 { margin: 10px 0 4px; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
+.rank-form { display: flex; gap: 6px; }
+.rank-form input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  font-size: 16px; /* 16px keeps iOS from zooming into the field */
+}
+.rank-status { font-size: 0.75rem; min-height: 1em; }
+.rank-list { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; text-align: left; }
+.rank-list li { display: flex; gap: 8px; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.rank-list li.me { color: var(--accent); }
+.rank-list .pos { width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-list .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-list .pts { font-variant-numeric: tabular-nums; }

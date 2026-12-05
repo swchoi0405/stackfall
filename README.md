@@ -73,6 +73,17 @@ python3 -m http.server 8000
 설치하면 주소창 없이 전체 화면으로 열리고, 한 번 연 뒤에는 인터넷 없이도 실행됩니다 (`sw.js`).
 `sw.js`는 온라인일 때 항상 최신 파일을 받아오므로, 새 버전을 배포해도 따로 캐시 버전을 올릴 필요가 없습니다.
 
+## 온라인 랭킹 (Firebase)
+
+게임 오버 화면에서 닉네임을 넣고 점수를 등록하면, 친구들과 TOP 10을 함께 볼 수 있어요.
+
+1. [Firebase 콘솔](https://console.firebase.google.com)에서 프로젝트를 만들고 Firestore Database를 만든다 (위치 `asia-northeast3`, 프로덕션 모드).
+2. Firestore의 **규칙**(Rules) 탭에 [`firebase/firestore.rules`](firebase/firestore.rules) 내용을 붙여 넣고 게시(Publish)한다.
+3. 프로젝트 설정에서 웹 앱을 등록하고 `apiKey`, `projectId`를 [`src/config.js`](src/config.js)에 넣는다.
+
+`src/config.js`가 비어 있으면 랭킹은 꺼진 상태로 게임만 동작해요. `apiKey`는 공개돼도 되는 값이고, 누가 무엇을 쓸 수 있는지는 규칙 파일이 정해요 (점수 추가만 가능, 수정/삭제 불가, 이름 1~12자).
+점수는 폰에서 올리는 구조라 마음먹고 조작하면 가짜 점수를 넣을 수 있어요. 지인용이라 이 정도로 두었어요.
+
 ## 테스트
 ```
 npm test

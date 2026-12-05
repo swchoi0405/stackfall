@@ -70,6 +70,7 @@ export function setupInput(game, buttonsEl, actions) {
 
   // ---------- Keyboard ----------
   window.addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea')) return; // typing a nickname, not playing
     const action = KEY_ACTION[e.code];
     if (!action) return;
     e.preventDefault();
