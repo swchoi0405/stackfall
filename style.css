@@ -19,6 +19,8 @@ html, body {
   color: var(--text);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   overscroll-behavior: none;
+  /* Turn off double-tap zoom everywhere (touch-action also limits every child) */
+  touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
