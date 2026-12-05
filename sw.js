@@ -8,6 +8,7 @@ const APP_SHELL = [
   './style.css',
   './manifest.webmanifest',
   './src/main.js',
+  './src/touch.js',
   './src/game.js',
   './src/board.js',
   './src/pieces.js',
@@ -41,7 +42,8 @@ self.addEventListener('fetch', (event) => {
     // so a new deploy shows up on the next reload.
     fetch(req, { cache: 'no-cache' })
       .then((res) => {
-        if (res.ok) {
+        // Only cache complete, same-origin 200 responses (not 206 partial or opaque ones).
+        if (res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
