@@ -90,6 +90,13 @@ npm test
 ```
 Node 내장 test runner(`node --test`)를 쓰므로 따로 설치할 패키지는 없습니다. 줄 삭제, 점수, 홀드, wall kick, 게임 오버 같은 규칙을 `tests/game.test.js`에서 확인합니다.
 
+### Firestore 규칙 테스트
+```
+npm install
+npm run test:rules
+```
+[`firebase/firestore.rules`](firebase/firestore.rules)를 바꿨다면 콘솔에 게시하기 전에 이걸 돌려 보세요. 내 PC에서 Firestore emulator(가짜 DB)를 띄워서 정상 점수는 등록되고, 수정·삭제·이상한 값·다른 경로는 모두 거부되는지 [`firebase/rules.spec.js`](firebase/rules.spec.js)로 확인합니다. 실제 Firebase 프로젝트에는 접속하지 않아요 (`demo-` 프로젝트 ID). [Java 11 이상](https://adoptium.net/)이 필요합니다.
+
 ## 로드맵
 작업 현황은 Notion의 Stackfall 작업 보드에서 관리합니다.
 1. 게임 보드 & 블록 낙하
