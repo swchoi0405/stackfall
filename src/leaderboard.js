@@ -121,7 +121,23 @@ async function refreshTokens(refreshToken, wait) {
   }
 }
 
-export async function getAuth(storage = localStorage, now = Date.now(), { wait = sleep } = {}) {
+// Only one sign-in at a time, across all open tabs of the game.
+// Without this, two tabs submitting their first score together would each
+// create an account and the second would overwrite the first.
+// navigator.locks (Web Locks API) is like a mutex shared by every tab of this
+// site (Python: threading.Lock, but across browser tabs). Inside the lock we
+// read the saved account again, so a tab that waited reuses the one just made.
+// Old browsers without Web Locks still share one sign-in within the same tab.
+const AUTH_LOCK = 'stackfall-auth';
+let inTab = null; // sign-in already running in this tab
+
+export function getAuth(storage = localStorage, now = Date.now(), { wait = sleep, locks = globalThis.navigator?.locks } = {}) {
+  if (locks?.request) return locks.request(AUTH_LOCK, () => getAuthNow(storage, now, wait));
+  if (!inTab) inTab = getAuthNow(storage, now, wait).finally(() => { inTab = null; });
+  return inTab;
+}
+
+async function getAuthNow(storage, now, wait) {
   const saved = loadAuth(storage);
   if (saved?.idToken && saved.expiresAt - 60_000 > now) return saved;
   let auth = null;
@@ -145,8 +161,11 @@ async function fetchMine(uid) {
 }
 
 // Returns { status: 'saved' } or { status: 'notBest', best } or { status: 'tooSoon', waitMs }.
-export async function submitScore(entry, { storage = localStorage, now = Date.now(), wait } = {}) {
-  const auth = await getAuth(storage, now, wait ? { wait } : {});
+export async function submitScore(entry, { storage = localStorage, now = Date.now(), wait, locks } = {}) {
+  const opts = {};
+  if (wait) opts.wait = wait;
+  if (locks) opts.locks = locks;
+  const auth = await getAuth(storage, now, opts);
   const mine = await fetchMine(auth.uid);
   if (mine && mine.score >= entry.score) return { status: 'notBest', best: mine.score };
   // +1 s margin: the phone's clock and the server's clock can differ slightly.

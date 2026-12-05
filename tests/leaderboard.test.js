@@ -197,3 +197,56 @@ test('dead refresh token (INVALID_REFRESH_TOKEN) is the only case that makes a n
   assert.equal(a.uid, 'NEW');
   assert.equal(calls.filter((c) => c.url.includes('securetoken')).length, 1);
 });
+
+// ---- two tabs signing in at the same time -----------------------------------
+// A fake Web Locks manager shared by "tabs": runs callbacks one at a time (a mutex).
+function fakeLocks() {
+  let tail = Promise.resolve();
+  return {
+    request(name, fn) {
+      const run = tail.then(() => fn());
+      tail = run.catch(() => {});
+      return run;
+    },
+  };
+}
+function slowSignUp() {
+  let signUps = 0;
+  globalThis.fetch = async (url) => {
+    if (!url.includes('signUp')) throw new Error('unexpected ' + url);
+    const id = 'u' + (++signUps);
+    await new Promise((r) => setTimeout(r, 20)); // network delay, so the calls overlap
+    return { ok: true, status: 200, json: async () => ({ localId: id, idToken: 't' + id, refreshToken: 'r' + id, expiresIn: '3600' }) };
+  };
+  return () => signUps;
+}
+
+test('two tabs signing in together: one sign-up, same uid (Web Locks)', async () => {
+  const storage = fakeStorage(); // localStorage is shared by tabs of the same site
+  const locks = fakeLocks();     // so is navigator.locks
+  const count = slowSignUp();
+  const [tabA, tabB] = await Promise.all([
+    getAuth(storage, 0, { locks }),
+    getAuth(storage, 0, { locks }),
+  ]);
+  assert.equal(count(), 1);
+  assert.equal(tabA.uid, tabB.uid);
+  assert.equal(JSON.parse(storage.getItem('stackfall-auth')).uid, tabA.uid);
+});
+
+test('without a real lock the race would create two accounts (shows what the lock fixes)', async () => {
+  const storage = fakeStorage();
+  const noLock = { request: (name, fn) => fn() };
+  const count = slowSignUp();
+  const [a, b] = await Promise.all([getAuth(storage, 0, { locks: noLock }), getAuth(storage, 0, { locks: noLock })]);
+  assert.equal(count(), 2);
+  assert.notEqual(a.uid, b.uid);
+});
+
+test('browser without Web Locks: two calls in one tab share one sign-up', async () => {
+  const storage = fakeStorage();
+  const count = slowSignUp();
+  const [a, b] = await Promise.all([getAuth(storage, 0, { locks: null }), getAuth(storage, 0, { locks: null })]);
+  assert.equal(count(), 1);
+  assert.equal(a.uid, b.uid);
+});
