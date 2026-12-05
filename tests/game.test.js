@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, gravityMs } from '../src/game.js';
+import { SHAPES, PIECE_TYPES, createBag } from '../src/pieces.js';
+import { createBoard, clearLines, COLS, TOTAL_ROWS, HIDDEN } from '../src/board.js';
+
+// Deterministic RNG for repeatable tests
+function seeded(seed = 1) {
+  return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+}
+
+test('every piece has 4 cells in every rotation', () => {
+  for (const t of PIECE_TYPES) {
+    for (const m of SHAPES[t]) {
+      assert.equal(m.flat().filter(Boolean).length, 4, t);
+    }
+  }
+});
+
+test('rotation states are correct', () => {
+  // T state 1 (R) points right, state 2 points down
+  assert.deepEqual(SHAPES.T[1], [[0, 1, 0], [0, 1, 1], [0, 1, 0]]);
+  assert.deepEqual(SHAPES.T[2], [[0, 0, 0], [1, 1, 1], [0, 1, 0]]);
+  // I state 1 is vertical in column 2
+  assert.deepEqual(SHAPES.I[1].map((r) => r[2]), [1, 1, 1, 1]);
+});
+
+test('7-bag gives each type once per 7 pieces', () => {
+  const next = createBag(seeded(42));
+  for (let round = 0; round < 5; round++) {
+    const seen = Array.from({ length: 7 }, next).sort();
+    assert.deepEqual(seen, [...PIECE_TYPES].sort());
+  }
+});
+
+test('clearLines removes full rows and shifts down', () => {
+  const b = createBoard();
+  b[TOTAL_ROWS - 1].fill(1);
+  b[TOTAL_ROWS - 2][0] = 5;
+  assert.equal(clearLines(b), 1);
+  assert.equal(b[TOTAL_ROWS - 1][0], 5);
+  assert.ok(b[TOTAL_ROWS - 2].every((v) => v === 0));
+});
+
+test('new piece spawns visible and centered', () => {
+  const g = new Game(seeded(1));
+  assert.equal(g.over, false);
+  assert.equal(g.piece.y, 1);
+  assert.ok(g.piece.x >= 3 && g.piece.x <= 4);
+});
+
+test('piece cannot move through the wall', () => {
+  const g = new Game(seeded(1));
+  for (let i = 0; i < 20; i++) g.moveLeft();
+  const m = g.matrix();
+  const minCol = Math.min(...m.flatMap((row) => row.map((v, c) => (v ? c : 99))));
+  assert.equal(g.piece.x + minCol, 0);
+});
+
+test('hard drop locks the piece at the bottom and adds score', () => {
+  const g = new Game(seeded(1));
+  const type = g.piece.type;
+  const dist = g.hardDrop();
+  assert.ok(dist > 0);
+  assert.equal(g.score, dist * 2);
+  assert.ok(g.board[TOTAL_ROWS - 1].some((v) => v !== 0));
+  assert.notEqual(g.piece, null);
+  assert.equal(typeof type, 'string');
+});
+
+test('clearing a line gives 100 x level points', () => {
+  const g = new Game(seeded(1));
+  g.board[TOTAL_ROWS - 1] = Array(COLS).fill(2);
+  g.board[TOTAL_ROWS - 1][0] = 0;
+  // Force an I piece placed vertically in column 0
+  g.piece = { type: 'I', rot: 1, x: -2, y: 0 };
+  const before = g.score;
+  const dist = g.hardDrop();
+  assert.equal(g.lines, 1);
+  assert.equal(g.score - before, dist * 2 + 100);
+});
+
+test('gravity drops the piece over time and lock delay locks it', () => {
+  const g = new Game(seeded(1));
+  const y0 = g.piece.y;
+  g.update(gravityMs(1) + 1);
+  assert.equal(g.piece.y, y0 + 1);
+  for (let i = 0; i < 200; i++) g.update(100);
+  assert.ok(g.board.some((row) => row.some((v) => v !== 0)));
+});
+
+test('hold swaps once per piece', () => {
+  const g = new Game(seeded(1));
+  const first = g.piece.type;
+  assert.equal(g.hold(), true);
+  assert.equal(g.holdType, first);
+  assert.equal(g.hold(), false);
+});
+
+test('T rotates next to a wall using a kick', () => {
+  const g = new Game(seeded(1));
+  g.piece = { type: 'T', rot: 1, x: -1, y: 10 }; // R state, stem touching left wall
+  assert.equal(g.rotate(1), true);
+  assert.equal(g.piece.rot, 2);
+});
+
+test('stack reaching the top ends the game', () => {
+  const g = new Game(seeded(1));
+  for (let y = HIDDEN; y < TOTAL_ROWS; y++) {
+    g.board[y] = Array(COLS).fill(3);
+    g.board[y][y % COLS] = 0; // keep rows from clearing
+  }
+  for (let i = 0; i < 5 && !g.over; i++) g.hardDrop();
+  assert.equal(g.over, true);
+});
+
+test('level speeds up gravity', () => {
+  assert.ok(gravityMs(1) === 1000);
+  assert.ok(gravityMs(5) < gravityMs(1));
+  assert.ok(gravityMs(15) < gravityMs(10));
+});
