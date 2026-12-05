@@ -131,7 +131,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const isTouch = document.documentElement.classList.contains('touch');
 
 // ---------- Control mode on phones: 'buttons' or 'gesture' ----------
 const MODE_KEY = 'stackfall-control';
