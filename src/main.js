@@ -1,20 +1,116 @@
-// Stackfall entry point. Game loop will be implemented here.
-import { createBoard, COLS, ROWS } from './board.js';
+// Stackfall entry point: wires game logic, drawing and input together.
+import { COLS, ROWS } from './board.js';
+import { Game } from './game.js';
+import { fitCanvas, drawBoard, drawMini } from './render.js';
+import { setupInput } from './input.js';
 
-const canvas = document.getElementById('board');
-const ctx = canvas.getContext('2d');
-const board = createBoard();
-const cell = canvas.width / COLS;
+const BEST_KEY = 'stackfall-best';
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#222';
-  for (let y = 0; y < ROWS; y++) {
-    for (let x = 0; x < COLS; x++) {
-      ctx.strokeRect(x * cell, y * cell, cell, cell);
-    }
-  }
+const $ = (id) => document.getElementById(id);
+const boardCanvas = $('board');
+const holdCanvas = $('hold');
+const nextCanvas = $('next');
+const overlay = $('overlay');
+
+const game = new Game();
+let state = 'start'; // 'start' | 'playing' | 'over'
+let best = Number(localStorage.getItem(BEST_KEY)) || 0;
+
+let boardCtx, holdCtx, nextCtx, cell;
+let holdSize, nextSize;
+
+function resize() {
+  const r = boardCanvas.getBoundingClientRect();
+  cell = r.width / COLS;
+  boardCtx = fitCanvas(boardCanvas, cell * COLS, cell * ROWS);
+  const h = holdCanvas.getBoundingClientRect();
+  holdSize = { w: h.width, h: h.height };
+  holdCtx = fitCanvas(holdCanvas, h.width, h.height);
+  const n = nextCanvas.getBoundingClientRect();
+  nextSize = { w: n.width, h: n.height };
+  nextCtx = fitCanvas(nextCanvas, n.width, n.height);
+}
+new ResizeObserver(resize).observe(document.querySelector('.game'));
+resize();
+
+function showOverlay(title, text, button) {
+  $('overlay-title').textContent = title;
+  $('overlay-text').textContent = text;
+  $('overlay-btn').textContent = button;
+  overlay.classList.remove('hidden');
 }
 
-draw();
-console.log('Stackfall board ready', board.length, 'rows');
+function startGame() {
+  game.reset();
+  state = 'playing';
+  overlay.classList.add('hidden');
+}
+
+function togglePause() {
+  if (state !== 'playing') return;
+  game.togglePause();
+  if (game.paused) showOverlay('일시정지', '', '계속하기');
+  else overlay.classList.add('hidden');
+}
+
+// Enter / R / overlay button
+function primary() {
+  if (state === 'playing' && game.paused) togglePause();
+  else if (state !== 'playing') startGame();
+}
+
+$('overlay-btn').addEventListener('click', primary);
+$('pause-btn').addEventListener('click', togglePause);
+holdCanvas.addEventListener('pointerdown', () => { if (state === 'playing') game.hold(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing' && !game.paused) togglePause();
+});
+
+const input = setupInput(game, boardCanvas, {
+  pause: togglePause,
+  primary,
+  isPlaying: () => state === 'playing' && !game.paused,
+});
+
+function updateStats() {
+  $('score').textContent = game.score.toLocaleString();
+  $('level').textContent = game.level;
+  $('lines').textContent = game.lines;
+  $('best').textContent = Math.max(best, game.score).toLocaleString();
+}
+
+function drawSide() {
+  holdCtx.clearRect(0, 0, holdSize.w, holdSize.h);
+  drawMini(holdCtx, game.holdType, 0, 0, holdSize.w, holdSize.h, game.holdUsed);
+  nextCtx.clearRect(0, 0, nextSize.w, nextSize.h);
+  const slot = nextSize.h / game.queue.length;
+  game.queue.forEach((t, i) => drawMini(nextCtx, t, 0, i * slot, nextSize.w, slot));
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 100); // avoid a huge jump after a tab switch
+  last = now;
+
+  if (state === 'playing') {
+    input.update(dt);
+    game.update(dt);
+    if (game.over) {
+      state = 'over';
+      const isBest = game.score > best;
+      if (isBest) {
+        best = game.score;
+        localStorage.setItem(BEST_KEY, String(best));
+      }
+      showOverlay('게임 오버', `점수 ${game.score.toLocaleString()}${isBest ? '\n최고 기록!' : ''}`, '다시 시작');
+    }
+  }
+
+  drawBoard(boardCtx, game, cell);
+  drawSide();
+  updateStats();
+  requestAnimationFrame(frame);
+}
+
+showOverlay('Stackfall', '블록을 쌓아 가로줄을 채우면 사라져요.', '시작');
+requestAnimationFrame(frame);
