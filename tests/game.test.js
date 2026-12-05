@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, gravityMs } from '../src/game.js';
 import { SHAPES, PIECE_TYPES, createBag } from '../src/pieces.js';
-import { createBoard, clearLines, COLS, TOTAL_ROWS, HIDDEN } from '../src/board.js';
+import { createBoard, clearLines, collides, COLS, TOTAL_ROWS, HIDDEN } from '../src/board.js';
 
 // Deterministic RNG for repeatable tests
 function seeded(seed = 1) {
@@ -118,4 +118,38 @@ test('level speeds up gravity', () => {
   assert.ok(gravityMs(1) === 1000);
   assert.ok(gravityMs(5) < gravityMs(1));
   assert.ok(gravityMs(15) < gravityMs(10));
+});
+
+test('cells above the board count as a collision (ceiling)', () => {
+  const b = createBoard();
+  const dot = [[1]];
+  assert.equal(collides(b, dot, 0, 0), false); // top hidden row is inside the board
+  assert.equal(collides(b, dot, 0, -1), true);
+  assert.equal(collides(b, dot, 0, TOTAL_ROWS), true); // floor
+  assert.equal(collides(b, dot, -1, 0), true); // left wall
+  assert.equal(collides(b, dot, COLS, 0), true); // right wall
+});
+
+test('nearly full board never throws, the game just ends', () => {
+  // Seeded stress test: stack up to the top of the visible area, then mash random inputs.
+  for (let s = 1; s <= 300; s++) {
+    const rnd = seeded(s);
+    const g = new Game(seeded(s + 7));
+    const top = HIDDEN + Math.floor(rnd() * 4);
+    for (let y = top; y < TOTAL_ROWS; y++) {
+      g.board[y] = Array.from({ length: COLS }, () => (rnd() < 0.8 ? 3 : 0));
+      g.board[y][Math.floor(rnd() * COLS)] = 0; // one hole per row so nothing clears
+    }
+    g.spawn(g.piece.type);
+    for (let i = 0; i < 40 && !g.over; i++) {
+      const a = Math.floor(rnd() * 7);
+      if (a === 0) g.moveLeft();
+      else if (a === 1) g.moveRight();
+      else if (a === 2) g.rotate(1);
+      else if (a === 3) g.rotate(-1);
+      else if (a === 4) g.softDrop();
+      else if (a === 5) g.update(600);
+      else g.hardDrop();
+    }
+  }
 });
