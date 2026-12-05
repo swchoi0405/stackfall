@@ -125,3 +125,36 @@ const HOW_TO = isTouch
   : '← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.\n\n${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
+
+// ---------- Install as an app (PWA) ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installBtn = $('install-btn');
+let installPrompt = null;
+
+// Android / desktop Chrome: the browser tells us when the app can be installed.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  installBtn.hidden = false;
+});
+installBtn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installBtn.hidden = true;
+});
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
+
+// iPhone / iPad Safari has no install prompt, so show how to do it by hand.
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS && !isStandalone) {
+  const hint = $('install-hint');
+  hint.textContent = '앱으로 설치: Safari 공유 버튼 → 홈 화면에 추가';
+  hint.hidden = false;
+}
