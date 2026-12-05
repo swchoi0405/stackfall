@@ -132,6 +132,6 @@ test('submitScore skips a score lower than my best, and waits 10 s between submi
   assert.ok(!calls.some((c) => c.url.includes(':commit')));
   calls = fakeFetch([['/scores/u1?', mine(800, '1970-01-01T00:00:10Z')]]);
   assert.deepEqual(await submitScore({ name: '승우', score: 1200, lines: 12, level: 2 }, { storage, now: 15_000 }),
-    { status: 'tooSoon' });
+    { status: 'tooSoon', waitMs: 6_000 });
   assert.ok(!calls.some((c) => c.url.includes(':commit')));
 });

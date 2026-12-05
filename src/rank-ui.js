@@ -18,6 +18,33 @@ export function setupRankUI() {
   let myEntry = null; // last submitted entry, highlighted in the list
   let busy = false;   // a submit is in flight: ignore extra taps / Enter presses
   let loadId = 0;     // only the newest list request may draw
+  let countdown = null; // timer while waiting for the 10 s gap between submits
+
+  function stopCountdown() {
+    clearInterval(countdown);
+    countdown = null;
+  }
+
+  // Show "N초 후 자동 등록" and press the submit button by itself when time is up.
+  // (Like a while-loop with time.sleep(1) in Python, but without freezing the page.)
+  function startCountdown(waitMs) {
+    stopCountdown();
+    const button = form.querySelector('button');
+    const end = Date.now() + waitMs;
+    const tick = () => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0) {
+        stopCountdown();
+        button.disabled = false;
+        form.requestSubmit();
+        return;
+      }
+      button.disabled = true;
+      status.textContent = `방금 등록했어요. ${left}초 후 자동으로 등록해요.`;
+    };
+    tick();
+    countdown = setInterval(tick, 250);
+  }
 
   function render(rows) {
     list.replaceChildren(...rows.map((r, i) => {
@@ -59,7 +86,7 @@ export function setupRankUI() {
     try {
       const result = await submitScore(entry);
       if (result.status === 'tooSoon') {
-        status.textContent = '방금 등록했어요. 10초 뒤에 다시 눌러 주세요.';
+        startCountdown(result.waitMs);
         return;
       }
       pending = null;
@@ -78,18 +105,19 @@ export function setupRankUI() {
       status.textContent = '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     } finally {
       busy = false;
-      form.querySelector('button').disabled = false;
+      if (!countdown) form.querySelector('button').disabled = false;
     }
   });
 
   return {
     // result = { score, lines, level } after a game over, or null on the start screen
     show(result = null) {
+      stopCountdown();
       pending = result && result.score > 0 ? result : null;
       form.hidden = !pending;
       box.hidden = false;
       load();
     },
-    hide() { box.hidden = true; },
+    hide() { stopCountdown(); box.hidden = true; },
   };
 }

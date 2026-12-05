@@ -121,12 +121,14 @@ async function fetchMine(uid) {
   return fromDocument(await res.json());
 }
 
-// Returns { status: 'saved' } or { status: 'notBest', best } or { status: 'tooSoon' }.
+// Returns { status: 'saved' } or { status: 'notBest', best } or { status: 'tooSoon', waitMs }.
 export async function submitScore(entry, { storage = localStorage, now = Date.now() } = {}) {
   const auth = await getAuth(storage, now);
   const mine = await fetchMine(auth.uid);
   if (mine && mine.score >= entry.score) return { status: 'notBest', best: mine.score };
-  if (mine && now - mine.createdAt < RESUBMIT_GAP_MS) return { status: 'tooSoon' };
+  // +1 s margin: the phone's clock and the server's clock can differ slightly.
+  const waitMs = mine ? mine.createdAt + RESUBMIT_GAP_MS + 1000 - now : 0;
+  if (waitMs > 0) return { status: 'tooSoon', waitMs };
   // :commit lets us ask the server to stamp createdAt with its own clock.
   const res = await fetchWithTimeout(`${baseUrl()}:commit?key=${key()}`, {
     method: 'POST',
