@@ -4,6 +4,18 @@ import { FIREBASE } from './config.js';
 
 export const NAME_MAX = 12;
 const COLLECTION = 'scores';
+const TIMEOUT_MS = 8000; // give up on a slow / dead connection instead of waiting forever
+
+// fetch() that throws after TIMEOUT_MS (like a timeout= argument in Python requests).
+async function fetchWithTimeout(url, options) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function leaderboardEnabled() {
   return Boolean(FIREBASE.apiKey && FIREBASE.projectId);
@@ -41,7 +53,7 @@ export function fromDocument(doc) {
 }
 
 export async function submitScore(entry) {
-  const res = await fetch(`${baseUrl()}/${COLLECTION}?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+  const res = await fetchWithTimeout(`${baseUrl()}/${COLLECTION}?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ fields: toFields(entry) }),
@@ -50,7 +62,7 @@ export async function submitScore(entry) {
 }
 
 export async function fetchTop(limit = 10) {
-  const res = await fetch(`${baseUrl()}:runQuery?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+  const res = await fetchWithTimeout(`${baseUrl()}:runQuery?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

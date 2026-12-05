@@ -38,7 +38,7 @@ export class Sound {
   }
 
   // Must run inside a tap/click: iOS only allows audio that starts from a user gesture.
-  unlock() {
+  unlock({ resume = true } = {}) {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -53,7 +53,7 @@ export class Sound {
       this.sfxBus.gain.value = 0.6;
       this.sfxBus.connect(this.master);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (resume && this.ctx.state === 'suspended') this.ctx.resume();
   }
 
   setEnabled(on) {
@@ -125,6 +125,10 @@ export class Sound {
 
   // ---- sound effects ----
   play(name, detail) {
+    // Music state changes happen even while muted, so turning sound back on
+    // later picks up the right tempo and no music runs after a game over.
+    if (name === 'levelUp') this.setLevel(detail);
+    if (name === 'gameOver') this.stopMusic();
     if (!this.ctx || !this.enabled) return;
     const t = this.ctx.currentTime;
     switch (name) {
@@ -152,10 +156,8 @@ export class Sound {
       }
       case 'levelUp':
         [523, 659, 784, 1047].forEach((f, k) => this.tone(f, t + 0.3 + k * 0.08, 0.15, { type: 'triangle', vol: 0.3 }));
-        this.setLevel(detail);
         break;
       case 'gameOver':
-        this.stopMusic();
         [392, 330, 262, 196].forEach((f, k) => this.tone(f, t + k * 0.18, 0.25, { vol: 0.14 }));
         break;
     }
