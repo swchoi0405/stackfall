@@ -16,6 +16,8 @@ export function setupRankUI() {
 
   let pending = null; // the finished game's result waiting to be submitted
   let myEntry = null; // last submitted entry, highlighted in the list
+  let busy = false;   // a submit is in flight: ignore extra taps / Enter presses
+  let loadId = 0;     // only the newest list request may draw
 
   function render(rows) {
     list.replaceChildren(...rows.map((r, i) => {
@@ -31,23 +33,27 @@ export function setupRankUI() {
   }
 
   async function load() {
+    const id = ++loadId;
     status.textContent = '불러오는 중…';
     try {
       const rows = await fetchTop(10);
+      if (id !== loadId) return;
       status.textContent = '';
       render(rows);
     } catch {
+      if (id !== loadId) return;
       status.textContent = '랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
     }
   }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!pending) return;
+    if (!pending || busy) return;
     const name = cleanName(input.value);
     if (!name) { status.textContent = '닉네임을 입력해 주세요.'; input.focus(); return; }
     localStorage.setItem(NAME_KEY, name);
     const entry = { ...pending, name };
+    busy = true;
     form.querySelector('button').disabled = true;
     status.textContent = '등록 중…';
     try {
@@ -61,6 +67,7 @@ export function setupRankUI() {
     } catch {
       status.textContent = '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     } finally {
+      busy = false;
       form.querySelector('button').disabled = false;
     }
   });

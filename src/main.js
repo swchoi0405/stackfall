@@ -91,7 +91,8 @@ function showSoundState() {
   soundBtn.setAttribute('aria-label', sound.enabled ? '소리 끄기' : '소리 켜기');
 }
 function toggleSound() {
-  sound.unlock();
+  // Don't wake the music up while the game is paused.
+  sound.unlock({ resume: !(state === 'playing' && game.paused) });
   sound.setEnabled(!sound.enabled);
   showSoundState();
 }

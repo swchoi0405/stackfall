@@ -227,7 +227,7 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
   /* Touch phones: no title row. Sound / pause sit in a small column at the top-right
      edge, so the board gets that height. (The title is still on the start screen.) */
   html.touch .topbar {
-    position: absolute; z-index: 5;
+    position: absolute; z-index: 11; /* above the full-screen overlay, so ♪ works on the start / pause screens */
     top: calc(max(8px, env(safe-area-inset-top)) + var(--extra-top, 0px));
     right: max(4px, env(safe-area-inset-right));
     width: auto; min-width: 0;
