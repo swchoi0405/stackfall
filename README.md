@@ -40,7 +40,7 @@ python3 -m http.server 8000
 | 홀드 | C 또는 Shift | HOLD 버튼, HOLD 칸 탭 |
 | 일시정지 | P 또는 Esc | 우측 상단 버튼 |
 
-폰 버튼은 터치 화면(`pointer: coarse`)에서만 보입니다.
+폰 버튼은 터치 화면(`pointer: coarse`)에서만 보입니다. 왼쪽 묶음: HOLD ↺ ↻ 바로 내리기, 오른쪽 묶음: ‹ ˅ ›.
 
 ## 폰에 앱으로 설치
 - **Android (Chrome)**: 사이트 접속 → 우측 상단 `앱 설치` 버튼, 또는 메뉴 ⋮ → `홈 화면에 추가`

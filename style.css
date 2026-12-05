@@ -138,16 +138,16 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 @media (pointer: coarse) {
   :root { --controls-h: 58px; }
   .help-keys { display: none; }
-  /* 7 equal columns with a wider gap between the left (move) and right (rotate/drop) groups */
+  /* 7 equal columns with a wider gap between the left (rotate/drop) and right (move) groups */
   .controls {
     display: grid;
-    grid-template-columns: repeat(3, 1fr) 6px repeat(4, 1fr);
+    grid-template-columns: repeat(4, 1fr) 6px repeat(3, 1fr);
     gap: 6px;
     width: min(100%, 460px);
     touch-action: none;
   }
   .cluster { display: contents; }
-  .cluster:last-child button:first-child { grid-column: 5; }
+  .cluster:last-child button:first-child { grid-column: 6; }
   .controls button {
     min-width: 0;
     height: var(--controls-h);
