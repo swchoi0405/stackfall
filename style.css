@@ -84,7 +84,9 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 
 .mini { display: block; width: 100%; aspect-ratio: 4 / 3; }
 .mini.tall { aspect-ratio: 4 / 9; }
-#hold { cursor: pointer; }
+/* The HOLD box itself is the hold button */
+.hold-panel { cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
+.hold-panel.pressed { background: #2a2f3b; }
 
 .stats { display: flex; flex-direction: column; gap: 6px; }
 .stats div { display: flex; flex-direction: column; }
@@ -138,16 +140,16 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 @media (pointer: coarse) {
   :root { --controls-h: 58px; }
   .help-keys { display: none; }
-  /* 7 equal columns with a wider gap between the left (rotate/drop) and right (move) groups */
+  /* 6 equal columns with a gap between the left (drop/rotate) and right (move) groups */
   .controls {
     display: grid;
-    grid-template-columns: repeat(4, 1fr) 6px repeat(3, 1fr);
+    grid-template-columns: repeat(3, 1fr) 14px repeat(3, 1fr);
     gap: 6px;
     width: min(100%, 460px);
     touch-action: none;
   }
   .cluster { display: contents; }
-  .cluster:last-child button:first-child { grid-column: 6; }
+  .cluster:last-child button:first-child { grid-column: 5; }
   .controls button {
     min-width: 0;
     height: var(--controls-h);
@@ -164,7 +166,7 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
   }
   .controls button.pressed { background: #2a2f3b; transform: scale(0.95); }
   .controls button.accent { border-color: var(--accent); color: var(--accent); }
-  .controls button.small-text { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; }
+  .hold-panel { border-color: var(--accent); }
   .controls svg {
     width: 24px; height: 24px;
     fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
