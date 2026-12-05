@@ -117,7 +117,7 @@ test('submitScore writes my own document with a server timestamp', async () => {
   assert.deepEqual(w.updateTransforms, [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]);
 });
 
-test('submitScore skips a score lower than my best, and waits 30 s between submits', async () => {
+test('submitScore skips a score lower than my best, and waits 10 s between submits', async () => {
   const storage = fakeStorage();
   const mine = (score, createdAt) => ({ body: { fields: {
     name: { stringValue: '승우' }, score: { integerValue: String(score) },
@@ -131,7 +131,7 @@ test('submitScore skips a score lower than my best, and waits 30 s between submi
     { status: 'notBest', best: 5000 });
   assert.ok(!calls.some((c) => c.url.includes(':commit')));
   calls = fakeFetch([['/scores/u1?', mine(800, '1970-01-01T00:00:10Z')]]);
-  assert.deepEqual(await submitScore({ name: '승우', score: 1200, lines: 12, level: 2 }, { storage, now: 20_000 }),
+  assert.deepEqual(await submitScore({ name: '승우', score: 1200, lines: 12, level: 2 }, { storage, now: 15_000 }),
     { status: 'tooSoon' });
   assert.ok(!calls.some((c) => c.url.includes(':commit')));
 });
