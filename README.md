@@ -19,7 +19,8 @@ src/render.js     canvas 그리기
 src/input.js      키보드 + 터치 조작
 tests/            게임 규칙 테스트 (Node 내장 test runner)
 assets/icons/     PWA 아이콘
-manifest.webmanifest
+manifest.webmanifest  PWA 설정 (이름, 아이콘, 전체 화면)
+sw.js             service worker (오프라인 실행)
 ```
 
 ## 로컬 실행
@@ -38,6 +39,13 @@ python3 -m http.server 8000
 | 반대 회전 | Z | 보드 왼쪽 1/3 탭 |
 | 홀드 | C 또는 Shift | 위로 쓸기, HOLD 칸 탭 |
 | 일시정지 | P 또는 Esc | 우측 상단 버튼 |
+
+## 폰에 앱으로 설치
+- **Android (Chrome)**: 사이트 접속 → 우측 상단 `앱 설치` 버튼, 또는 메뉴 ⋮ → `홈 화면에 추가`
+- **iPhone (Safari)**: 사이트 접속 → 공유 버튼 → `홈 화면에 추가`
+
+설치하면 주소창 없이 전체 화면으로 열리고, 한 번 연 뒤에는 인터넷 없이도 실행됩니다 (`sw.js`).
+`sw.js`는 온라인일 때 항상 최신 파일을 받아오므로, 새 버전을 배포해도 따로 캐시 버전을 올릴 필요가 없습니다.
 
 ## 테스트
 ```
