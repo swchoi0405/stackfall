@@ -5,6 +5,7 @@ import { fitCanvas, drawBoard, drawMini } from './render.js';
 import { setupInput, setupGestures } from './input.js';
 import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
+import { setupRankUI } from './rank-ui.js';
 
 const BEST_KEY = 'stackfall-best';
 
@@ -45,7 +46,10 @@ function showOverlay(title, text, button) {
   overlay.classList.remove('hidden');
 }
 
+const rank = setupRankUI();
+
 function startGame() {
+  rank.hide();
   sound.unlock(); // runs inside the tap, so iOS allows audio
   sound.resumeMusic();
   game.reset();
@@ -92,7 +96,9 @@ function toggleSound() {
   showSoundState();
 }
 soundBtn.addEventListener('click', toggleSound);
-document.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) toggleSound(); });
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input, textarea')) toggleSound();
+});
 showSoundState();
 // Tapping the HOLD box holds the current piece.
 const holdPanel = $('hold-panel');
@@ -165,6 +171,7 @@ function frame(now) {
         localStorage.setItem(BEST_KEY, String(best));
       }
       showOverlay('게임 오버', `점수 ${game.score.toLocaleString()}${isBest ? '\n최고 기록!' : ''}`, '다시 시작');
+      rank.show({ score: game.score, lines: game.lines, level: game.level });
     }
   }
 
@@ -205,6 +212,7 @@ setupGestures(game, boardCanvas, {
 
 const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.${HOW_TO}`, '시작');
+rank.show();
 requestAnimationFrame(frame);
 
 // ---------- Block zoom on phones ----------

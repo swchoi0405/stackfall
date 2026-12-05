@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Security: only load scripts/styles/images from this site; block inline scripts, plugins, and <base> tricks. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#111318" />
   <meta name="description" content="블록을 쌓아 가로줄을 지우는 퍼즐 게임" />
@@ -57,6 +57,15 @@
             </div>
             <p id="mode-help" class="mode-help"></p>
           </div>
+          <section id="rank" class="rank" hidden>
+            <form id="rank-form" class="rank-form" hidden>
+              <input id="rank-name" maxlength="12" placeholder="닉네임" autocomplete="nickname" enterkeyhint="send" />
+              <button type="submit" class="text-btn">점수 등록</button>
+            </form>
+            <h3>랭킹 TOP 10</h3>
+            <p id="rank-status" class="rank-status"></p>
+            <ol id="rank-list" class="rank-list"></ol>
+          </section>
           <p id="install-hint" class="install-hint" hidden></p>
         </div>
       </div>

@@ -1,0 +1,29 @@
+rules_version = '2';
+// Paste this into Firebase console > Firestore Database > Rules, then Publish.
+// Anyone can read the leaderboard. Anyone can add a score, but only in the exact
+// shape the game sends, and nobody can edit or delete scores from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /scores/{id} {
+      allow read: if true;
+      allow create: if validScore(request.resource.data);
+      allow update, delete: if false;
+    }
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+function validScore(d) {
+  return d.keys().hasOnly(['name', 'score', 'lines', 'level', 'createdAt'])
+    && d.keys().hasAll(['name', 'score', 'lines', 'level', 'createdAt'])
+    && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+    && d.score is int && d.score > 0 && d.score <= 10000000
+    && d.lines is int && d.lines >= 0 && d.lines <= 100000
+    && d.level is int && d.level >= 1 && d.level <= 10000
+    && d.createdAt is timestamp
+    && d.createdAt > request.time - duration.value(10, 'm')
+    && d.createdAt < request.time + duration.value(10, 'm');
+}

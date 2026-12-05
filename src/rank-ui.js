@@ -1,0 +1,78 @@
+// Leaderboard panel on the start / game-over screen.
+import { leaderboardEnabled, fetchTop, submitScore, cleanName } from './leaderboard.js';
+
+const NAME_KEY = 'stackfall-name';
+const $ = (id) => document.getElementById(id);
+
+export function setupRankUI() {
+  const box = $('rank');
+  if (!leaderboardEnabled()) return { show() {}, hide() {} };
+
+  const form = $('rank-form');
+  const input = $('rank-name');
+  const status = $('rank-status');
+  const list = $('rank-list');
+  input.value = localStorage.getItem(NAME_KEY) || '';
+
+  let pending = null; // the finished game's result waiting to be submitted
+  let myEntry = null; // last submitted entry, highlighted in the list
+
+  function render(rows) {
+    list.replaceChildren(...rows.map((r, i) => {
+      const li = document.createElement('li');
+      if (myEntry && r.name === myEntry.name && r.score === myEntry.score) li.className = 'me';
+      const pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = String(i + 1);
+      const who = document.createElement('span'); who.className = 'who'; who.textContent = r.name; // textContent: never HTML
+      const pts = document.createElement('span'); pts.className = 'pts'; pts.textContent = r.score.toLocaleString();
+      li.append(pos, who, pts);
+      return li;
+    }));
+    if (rows.length === 0) status.textContent = '아직 기록이 없어요. 첫 기록을 남겨 보세요!';
+  }
+
+  async function load() {
+    status.textContent = '불러오는 중…';
+    try {
+      const rows = await fetchTop(10);
+      status.textContent = '';
+      render(rows);
+    } catch {
+      status.textContent = '랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!pending) return;
+    const name = cleanName(input.value);
+    if (!name) { status.textContent = '닉네임을 입력해 주세요.'; input.focus(); return; }
+    localStorage.setItem(NAME_KEY, name);
+    const entry = { ...pending, name };
+    form.querySelector('button').disabled = true;
+    status.textContent = '등록 중…';
+    try {
+      await submitScore(entry);
+      pending = null;
+      myEntry = entry;
+      form.hidden = true;
+      input.blur();
+      await load();
+      status.textContent = '등록했어요!';
+    } catch {
+      status.textContent = '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    } finally {
+      form.querySelector('button').disabled = false;
+    }
+  });
+
+  return {
+    // result = { score, lines, level } after a game over, or null on the start screen
+    show(result = null) {
+      pending = result && result.score > 0 ? result : null;
+      form.hidden = !pending;
+      box.hidden = false;
+      load();
+    },
+    hide() { box.hidden = true; },
+  };
+}
