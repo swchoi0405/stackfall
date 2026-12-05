@@ -103,7 +103,7 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 }
 .overlay.hidden { display: none; }
 .overlay h2 { margin: 0; font-size: 1.4rem; }
-.overlay p { margin: 0; color: var(--muted); white-space: pre-line; line-height: 1.5; }
+.overlay p { margin: 0; color: var(--muted); white-space: pre-line; line-height: 1.5; word-break: keep-all; }
 
 .primary-btn {
   margin-top: 6px;
@@ -122,4 +122,37 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 @media (pointer: coarse) {
   .help-keys { display: none; }
   .help-touch { display: block; }
+}
+
+/* ---------- Phone (narrow portrait) layout ----------
+   HOLD | stats | NEXT in one compact row on top, board fills the rest. */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root {
+    --top-row-h: 76px;
+    --board-h: min(calc(100dvh - var(--top-row-h) - 96px), calc((100vw - 20px) * 2));
+  }
+  .app { justify-content: flex-start; gap: 8px; }
+  .topbar { width: calc(var(--board-h) / 2 + 4px); min-width: 280px; }
+  h1 { font-size: 1.1rem; }
+
+  .game {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1.6fr;
+    grid-template-areas:
+      'hold stats next'
+      'board board board';
+    gap: 6px;
+    width: max(calc(var(--board-h) / 2 + 4px), 280px);
+  }
+  .side { display: contents; }
+  .panel { padding: 4px 6px; height: var(--top-row-h); }
+  .panel:has(#hold) { grid-area: hold; }
+  .panel:has(#next) { grid-area: next; }
+  .stats { grid-area: stats; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+  .stats strong { font-size: 0.85rem; }
+  .stats span { font-size: 0.55rem; }
+  .mini, .mini.tall { aspect-ratio: auto; height: calc(var(--top-row-h) - 24px); }
+  .board-wrap { grid-area: board; justify-self: center; }
+  .help { display: none !important; }
+  .overlay p { font-size: 0.85rem; }
 }
