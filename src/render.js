@@ -85,7 +85,7 @@ export function drawMini(ctx, type, boxX, boxY, boxW, boxH, dim = false) {
   const maxC = Math.max(...cells.map((p) => p[0]));
   const minR = Math.min(...cells.map((p) => p[1]));
   const maxR = Math.max(...cells.map((p) => p[1]));
-  const size = Math.min(boxW / 4.5, boxH / 2.8);
+  const size = Math.min(boxW / 4.2, boxH / 2.6);
   const ox = boxX + (boxW - (maxC - minC + 1) * size) / 2;
   const oy = boxY + (boxH - (maxR - minR + 1) * size) / 2;
   ctx.globalAlpha = dim ? 0.35 : 1;

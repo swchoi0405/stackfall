@@ -83,8 +83,15 @@ function drawSide() {
   holdCtx.clearRect(0, 0, holdSize.w, holdSize.h);
   drawMini(holdCtx, game.holdType, 0, 0, holdSize.w, holdSize.h, game.holdUsed);
   nextCtx.clearRect(0, 0, nextSize.w, nextSize.h);
-  const slot = nextSize.h / game.queue.length;
-  game.queue.forEach((t, i) => drawMini(nextCtx, t, 0, i * slot, nextSize.w, slot));
+  // Stack the NEXT pieces vertically in a tall box, side by side in a wide box (phone layout)
+  const n = game.queue.length;
+  if (nextSize.h >= nextSize.w) {
+    const slot = nextSize.h / n;
+    game.queue.forEach((t, i) => drawMini(nextCtx, t, 0, i * slot, nextSize.w, slot, false));
+  } else {
+    const slot = nextSize.w / n;
+    game.queue.forEach((t, i) => drawMini(nextCtx, t, i * slot, 0, slot, nextSize.h, false));
+  }
 }
 
 let last = performance.now();
@@ -112,5 +119,9 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-showOverlay('Stackfall', '블록을 쌓아 가로줄을 채우면 사라져요.', '시작');
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const HOW_TO = isTouch
+  ? '좌우로 끌기: 이동\n탭: 회전 (왼쪽 1/3은 반대)\n아래로 끌기: 천천히 내리기\n아래로 튕기기: 바로 내리기\n위로 쓸기: 홀드'
+  : '← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
+showOverlay('Stackfall', `가로줄을 채우면 사라져요.\n\n${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
