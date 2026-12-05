@@ -119,6 +119,8 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
   text-align: center;
   background: rgba(10, 11, 14, 0.82);
 }
+.overlay { overflow-y: auto; justify-content: safe center; }
+html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
 .overlay.hidden { display: none; }
 .overlay h2 { margin: 0; font-size: 1.4rem; }
 .overlay p { margin: 0; color: var(--muted); white-space: pre-line; line-height: 1.5; word-break: keep-all; }
@@ -139,15 +141,14 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 
 /* ---------- On-screen control buttons (touch screens) ---------- */
 .controls { display: none; }
-@media (pointer: coarse) {
-  :root {
+  html.touch {
     --btn-h: 50px;
     --controls-h: calc(var(--btn-h) * 2 + 6px);
   }
-  .help-keys { display: none; }
+  html.touch .help-keys { display: none; }
   /* Two rows. Left thumb: HOLD over hard drop.
      Right thumb: rotate buttons over the move buttons. */
-  .controls {
+  html.touch .controls {
     display: grid;
     grid-template-columns: 1.3fr 14px repeat(6, 0.5fr);
     grid-template-rows: repeat(2, var(--btn-h));
@@ -155,15 +156,15 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
     width: min(100%, 460px);
     touch-action: none;
   }
-  .cluster { display: contents; }
-  .controls [data-action=hold]      { grid-column: 1; grid-row: 1; }
-  .controls [data-action=hardDrop]  { grid-column: 1; grid-row: 2; }
-  .controls [data-action=rotateCCW] { grid-column: 3 / span 3; grid-row: 1; }
-  .controls [data-action=rotateCW]  { grid-column: 6 / span 3; grid-row: 1; }
-  .controls [data-action=left]      { grid-column: 3 / span 2; grid-row: 2; }
-  .controls [data-action=down]      { grid-column: 5 / span 2; grid-row: 2; }
-  .controls [data-action=right]     { grid-column: 7 / span 2; grid-row: 2; }
-  .controls button {
+  html.touch .cluster { display: contents; }
+  html.touch .controls [data-action=hold] { grid-column: 1; grid-row: 1; }
+  html.touch .controls [data-action=hardDrop] { grid-column: 1; grid-row: 2; }
+  html.touch .controls [data-action=rotateCCW] { grid-column: 3 / span 3; grid-row: 1; }
+  html.touch .controls [data-action=rotateCW] { grid-column: 6 / span 3; grid-row: 1; }
+  html.touch .controls [data-action=left] { grid-column: 3 / span 2; grid-row: 2; }
+  html.touch .controls [data-action=down] { grid-column: 5 / span 2; grid-row: 2; }
+  html.touch .controls [data-action=right] { grid-column: 7 / span 2; grid-row: 2; }
+  html.touch .controls button {
     min-width: 0;
     height: var(--btn-h);
     display: flex;
@@ -177,21 +178,20 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
     touch-action: none;
     -webkit-touch-callout: none;
   }
-  .controls button.pressed { background: #2a2f3b; transform: scale(0.95); }
-  .controls button.accent { border-color: var(--accent); color: var(--accent); }
-  .controls button.small-text { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; }
-  .controls svg {
+  html.touch .controls button.pressed { background: #2a2f3b; transform: scale(0.95); }
+  html.touch .controls button.accent { border-color: var(--accent); color: var(--accent); }
+  html.touch .controls button.small-text { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; }
+  html.touch .controls svg {
     width: 24px; height: 24px;
     fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
   }
   /* leave room for the buttons on tablets / landscape too */
-  :root { --board-h: min(calc(100dvh - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
-}
+  html.touch { --board-h: min(calc(100dvh - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 
 /* ---------- Phone (narrow portrait) layout ----------
    HOLD | stats | NEXT in one compact row on top, board fills the rest. */
 @media (max-width: 600px) and (orientation: portrait) {
-  :root {
+  :root, html.touch {
     --top-row-h: 76px;
     --board-h: min(calc(100dvh - var(--top-row-h) - var(--controls-h, 0px) - 100px), calc((100vw - 20px) * 2));
   }
@@ -235,9 +235,58 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 
 /* Gesture mode: no buttons, the board gets the space */
 body.mode-gesture .controls { display: none; }
-@media (pointer: coarse) {
-  body.mode-gesture { --board-h: min(calc(100dvh - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
-}
+html.touch body.mode-gesture { --board-h: min(calc(100dvh - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 @media (max-width: 600px) and (orientation: portrait) {
-  body.mode-gesture { --board-h: min(calc(100dvh - var(--top-row-h) - 100px), calc((100vw - 20px) * 2)); }
+  body.mode-gesture, html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--top-row-h) - 100px), calc((100vw - 20px) * 2)); }
+}
+
+/* ---------- Short touch screens: phone landscape, Flip cover screen ----------
+   Left column: title, HOLD, score, left-thumb buttons.
+   Right column: NEXT, right-thumb buttons. Board in the middle at full height. */
+@media (max-height: 520px) {
+  html.touch {
+    --btn-h: 44px;
+    --side-col: clamp(96px, 22vw, 210px);
+    --board-h: min(calc(100dvh - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2));
+  }
+  html.touch body.mode-gesture { --board-h: min(calc(100dvh - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2)); }
+  html.touch .app {
+    display: grid;
+    grid-template-columns: var(--side-col) auto var(--side-col);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      'top   board next'
+      'hold  board next'
+      'stats board .'
+      'lctl  board rctl';
+    justify-content: center;
+    align-content: center;
+    gap: 6px 12px;
+    min-height: 100dvh;
+    padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  }
+  html.touch .game, html.touch .side, html.touch .controls { display: contents; }
+  html.touch .topbar { grid-area: top; width: auto; min-width: 0; }
+  html.touch h1 { font-size: 0.85rem; letter-spacing: 0.04em; }
+  html.touch .panel { height: auto; }
+  html.touch .hold-panel { grid-area: hold; }
+  html.touch .stats { grid-area: stats; align-self: start; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+  html.touch .panel:has(#next) { grid-area: next; align-self: start; }
+  html.touch .mini { aspect-ratio: auto; height: 32px; }
+  html.touch .panel h2 { margin-bottom: 2px; }
+  html.touch .stats strong { font-size: 0.8rem; }
+  html.touch .mini.tall { height: min(150px, 34dvh); }
+  html.touch .board-wrap { grid-area: board; align-self: center; }
+  html.touch .help { display: none !important; }
+  html.touch .cluster { display: grid; gap: 6px; align-self: end; }
+  html.touch .cluster:first-child { grid-area: lctl; grid-template-columns: 1fr; }
+  html.touch .cluster:last-child { grid-area: rctl; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html.touch .controls [data-action=hold]      { grid-column: 1; grid-row: 1; }
+  html.touch .controls [data-action=hardDrop]  { grid-column: 1; grid-row: 2; }
+  html.touch .controls [data-action=rotateCCW] { grid-column: 1 / span 3; grid-row: 1; }
+  html.touch .controls [data-action=rotateCW]  { grid-column: 4 / span 3; grid-row: 1; }
+  html.touch .controls [data-action=left]      { grid-column: 1 / span 2; grid-row: 2; }
+  html.touch .controls [data-action=down]      { grid-column: 3 / span 2; grid-row: 2; }
+  html.touch .controls [data-action=right]     { grid-column: 5 / span 2; grid-row: 2; }
+  html.touch body.mode-gesture .cluster { display: none; }
 }
