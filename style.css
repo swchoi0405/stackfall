@@ -294,5 +294,5 @@ html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px
 /* iOS 26 home-screen app: the system draws a soft blur under the status bar that reaches
    below the safe area, so push the top row further down there. */
 @media (display-mode: standalone) and (orientation: portrait) {
-  html.touch { --extra-top: 28px; }
+  html.touch.ios { --extra-top: 28px; }
 }

@@ -19,6 +19,10 @@
     if (matchMedia('(pointer: coarse)').matches || /touch/.test(location.search + location.hash + window.name)) {
       document.documentElement.classList.add('touch');
     }
+    // iPhone/iPad (iPadOS reports as Mac with touch): used for the iOS status-bar blur gap.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      document.documentElement.classList.add('ios');
+    }
   </script>
 </head>
 <body>
