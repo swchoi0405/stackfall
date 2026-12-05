@@ -33,7 +33,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  padding: calc(max(8px, env(safe-area-inset-top)) + var(--extra-top, 0px)) 8px max(8px, env(safe-area-inset-bottom));
 }
 
 .topbar {
@@ -186,14 +186,14 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
     fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
   }
   /* leave room for the buttons on tablets / landscape too */
-  html.touch { --board-h: min(calc(100dvh - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
+  html.touch { --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 
 /* ---------- Phone (narrow portrait) layout ----------
    HOLD | stats | NEXT in one compact row on top, board fills the rest. */
 @media (max-width: 600px) and (orientation: portrait) {
   :root, html.touch {
     --top-row-h: 76px;
-    --board-h: min(calc(100dvh - var(--top-row-h) - var(--controls-h, 0px) - 100px), calc((100vw - 20px) * 2));
+    --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--top-row-h) - var(--controls-h, 0px) - 100px), calc((100vw - 20px) * 2));
   }
   .app { justify-content: flex-start; gap: 8px; }
   .topbar { width: calc(var(--board-h) / 2 + 4px); min-width: 280px; }
@@ -235,9 +235,9 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
 
 /* Gesture mode: no buttons, the board gets the space */
 body.mode-gesture .controls { display: none; }
-html.touch body.mode-gesture { --board-h: min(calc(100dvh - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
+html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 @media (max-width: 600px) and (orientation: portrait) {
-  body.mode-gesture, html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--top-row-h) - 100px), calc((100vw - 20px) * 2)); }
+  body.mode-gesture, html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--top-row-h) - 100px), calc((100vw - 20px) * 2)); }
 }
 
 /* ---------- Short touch screens: phone landscape, Flip cover screen ----------
@@ -247,9 +247,9 @@ html.touch body.mode-gesture { --board-h: min(calc(100dvh - 120px), calc((100vw 
   html.touch {
     --btn-h: 44px;
     --side-col: clamp(96px, 22vw, 210px);
-    --board-h: min(calc(100dvh - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2));
+    --board-h: min(calc(100dvh - var(--extra-top, 0px) - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2));
   }
-  html.touch body.mode-gesture { --board-h: min(calc(100dvh - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2)); }
+  html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px) - 16px), calc((100vw - 2 * var(--side-col) - 40px) * 2)); }
   html.touch .app {
     display: grid;
     grid-template-columns: var(--side-col) auto var(--side-col);
@@ -289,4 +289,10 @@ html.touch body.mode-gesture { --board-h: min(calc(100dvh - 120px), calc((100vw 
   html.touch .controls [data-action=down]      { grid-column: 3 / span 2; grid-row: 2; }
   html.touch .controls [data-action=right]     { grid-column: 5 / span 2; grid-row: 2; }
   html.touch body.mode-gesture .cluster { display: none; }
+}
+
+/* iOS 26 home-screen app: the system draws a soft blur under the status bar that reaches
+   below the safe area, so push the top row further down there. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  html.touch { --extra-top: 28px; }
 }
