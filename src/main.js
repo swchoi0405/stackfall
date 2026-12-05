@@ -3,6 +3,7 @@ import { COLS, ROWS } from './board.js';
 import { Game } from './game.js';
 import { fitCanvas, drawBoard, drawMini } from './render.js';
 import { setupInput, setupGestures } from './input.js';
+import { Sound } from './audio.js';
 
 const BEST_KEY = 'stackfall-best';
 
@@ -13,6 +14,9 @@ const nextCanvas = $('next');
 const overlay = $('overlay');
 
 const game = new Game();
+const sound = new Sound();
+window.__sound = sound; // for debugging in the browser console
+game.onEvent = (name, detail) => sound.play(name, detail);
 let state = 'start'; // 'start' | 'playing' | 'over'
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 
@@ -41,7 +45,10 @@ function showOverlay(title, text, button) {
 }
 
 function startGame() {
+  sound.unlock(); // runs inside the tap, so iOS allows audio
+  sound.resumeMusic();
   game.reset();
+  sound.startMusic(1);
   state = 'playing';
   overlay.classList.add('hidden');
 }
@@ -49,8 +56,13 @@ function startGame() {
 function togglePause() {
   if (state !== 'playing') return;
   game.togglePause();
-  if (game.paused) showOverlay('일시정지', '', '계속하기');
-  else overlay.classList.add('hidden');
+  if (game.paused) {
+    sound.pauseMusic();
+    showOverlay('일시정지', '', '계속하기');
+  } else {
+    sound.resumeMusic();
+    overlay.classList.add('hidden');
+  }
 }
 
 // Enter / R / overlay button
@@ -61,6 +73,21 @@ function primary() {
 
 $('overlay-btn').addEventListener('click', primary);
 $('pause-btn').addEventListener('click', togglePause);
+
+// Sound on/off: top bar button or the M key.
+const soundBtn = $('sound-btn');
+function showSoundState() {
+  soundBtn.classList.toggle('off', !sound.enabled);
+  soundBtn.setAttribute('aria-label', sound.enabled ? '소리 끄기' : '소리 켜기');
+}
+function toggleSound() {
+  sound.unlock();
+  sound.setEnabled(!sound.enabled);
+  showSoundState();
+}
+soundBtn.addEventListener('click', toggleSound);
+document.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) toggleSound(); });
+showSoundState();
 // Tapping the HOLD box holds the current piece.
 const holdPanel = $('hold-panel');
 holdPanel.addEventListener('pointerdown', (e) => {

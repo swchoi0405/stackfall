@@ -18,6 +18,9 @@ export function gravityMs(level) {
 export class Game {
   constructor(rng = Math.random) {
     this.rng = rng;
+    // Called with (name, detail) for sounds/effects: 'move', 'rotate', 'hardDrop', 'hold',
+    // 'lock', 'clear' (lines), 'levelUp' (level), 'gameOver'.
+    this.onEvent = () => {};
     this.reset();
   }
 
@@ -53,6 +56,7 @@ export class Game {
     this.lockResets = 0;
     if (this.collidesAt(this.piece.x, this.piece.y, 0)) {
       this.over = true; // no room to spawn
+      this.onEvent('gameOver');
       return;
     }
     this.tryMove(0, 1); // step into view right away
@@ -91,12 +95,12 @@ export class Game {
   }
 
   moveLeft() {
-    if (this.canAct() && this.tryMove(-1, 0)) { this.touchLock(); return true; }
+    if (this.canAct() && this.tryMove(-1, 0)) { this.touchLock(); this.onEvent('move'); return true; }
     return false;
   }
 
   moveRight() {
-    if (this.canAct() && this.tryMove(1, 0)) { this.touchLock(); return true; }
+    if (this.canAct() && this.tryMove(1, 0)) { this.touchLock(); this.onEvent('move'); return true; }
     return false;
   }
 
@@ -113,6 +117,7 @@ export class Game {
         this.piece.y = ny;
         this.piece.rot = to;
         this.touchLock();
+        this.onEvent('rotate');
         return true;
       }
     }
@@ -134,6 +139,7 @@ export class Game {
     let dist = 0;
     while (this.tryMove(0, 1)) dist++;
     this.score += dist * 2;
+    this.onEvent('hardDrop', dist);
     this.lock();
     return dist;
   }
@@ -141,6 +147,7 @@ export class Game {
   hold() {
     if (!this.canAct() || this.holdUsed) return false;
     const current = this.piece.type;
+    this.onEvent('hold');
     if (this.holdType) {
       const held = this.holdType;
       this.holdType = current;
@@ -169,6 +176,7 @@ export class Game {
     // Locked completely above the visible area -> game over
     if (rows.every((r) => r < HIDDEN)) {
       this.over = true;
+      this.onEvent('gameOver');
       return;
     }
     const cleared = clearLines(this.board);
@@ -176,7 +184,12 @@ export class Game {
     if (cleared > 0) {
       this.score += LINE_SCORES[cleared] * this.level;
       this.lines += cleared;
-      this.level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
+      const level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
+      this.onEvent('clear', cleared);
+      if (level > this.level) this.onEvent('levelUp', level);
+      this.level = level;
+    } else {
+      this.onEvent('lock');
     }
     this.holdUsed = false;
     this.spawn(this.takeNext());

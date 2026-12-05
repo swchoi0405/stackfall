@@ -153,3 +153,14 @@ test('nearly full board never throws, the game just ends', () => {
     }
   }
 });
+
+test('emits events for sound effects', () => {
+  const g = new Game(() => 0);
+  const events = [];
+  g.onEvent = (name, detail) => events.push([name, detail]);
+  g.rotate(1);
+  g.hardDrop();
+  assert.ok(events.some(([n]) => n === 'rotate'));
+  assert.ok(events.some(([n]) => n === 'hardDrop'));
+  assert.ok(events.some(([n]) => n === 'lock' || n === 'clear'));
+});
