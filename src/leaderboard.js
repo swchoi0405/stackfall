@@ -4,14 +4,14 @@
 // Each device signs in once with Firebase Anonymous Auth (no password, no email)
 // and gets a uid. The player's best score lives at scores/{uid}; the rules in
 // firebase/firestore.rules let a uid write only its own document, only with a
-// higher score, at most once every 30 seconds.
+// higher score, at most once every 10 seconds.
 import { FIREBASE } from './config.js';
 
 export const NAME_MAX = 12;
 const COLLECTION = 'scores';
 const TIMEOUT_MS = 8000; // give up on a slow / dead connection instead of waiting forever
 const AUTH_KEY = 'stackfall-auth';
-export const RESUBMIT_GAP_MS = 30_000; // must match the 30 s in firestore.rules
+export const RESUBMIT_GAP_MS = 10_000; // must match the 10 s in firestore.rules
 
 // fetch() that throws after TIMEOUT_MS (like a timeout= argument in Python requests).
 async function fetchWithTimeout(url, options) {

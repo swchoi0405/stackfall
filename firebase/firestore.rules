@@ -5,7 +5,7 @@ rules_version = '2';
 // Model: one document per player, scores/{uid}, where uid comes from Firebase
 // Anonymous Auth (the game signs in silently, no password). A player can only
 // write their own document, only raise their best score, at most once every
-// 30 seconds. Nobody can delete scores from the app.
+// 10 seconds. Nobody can delete scores from the app.
 //
 // Limits (be honest about them): the score is still computed on the phone, so
 // a determined person can send a fake but "plausible" score. These rules only
@@ -37,7 +37,7 @@ service cloud.firestore {
       allow create: if isOwner(uid) && validScore(request.resource.data);
       allow update: if isOwner(uid) && validScore(request.resource.data)
         && request.resource.data.score > resource.data.score
-        && request.time > resource.data.createdAt + duration.value(30, 's');
+        && request.time > resource.data.createdAt + duration.value(10, 's');
       allow delete: if false;
     }
 

@@ -59,7 +59,7 @@ export function setupRankUI() {
     try {
       const result = await submitScore(entry);
       if (result.status === 'tooSoon') {
-        status.textContent = '방금 등록했어요. 30초 뒤에 다시 눌러 주세요.';
+        status.textContent = '방금 등록했어요. 10초 뒤에 다시 눌러 주세요.';
         return;
       }
       pending = null;

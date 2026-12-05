@@ -47,8 +47,8 @@ describe('allowed', () => {
   test('12-character name (max)', () => assertSucceeds(setDoc(mine(), good({ name: 'abcdefghijkl' }))));
   test('level 1 game with 0 lines and drop points only', () =>
     assertSucceeds(setDoc(mine(), good({ score: 120, lines: 0, level: 1 }))));
-  test('higher score after 30 s replaces your own best', async () => {
-    await seed('scores/alice', { ...good({ score: 800 }), createdAt: ago(60) });
+  test('higher score after 10 s replaces your own best', async () => {
+    await seed('scores/alice', { ...good({ score: 800 }), createdAt: ago(15) });
     await assertSucceeds(setDoc(mine(), good({ score: 1500 })));
   });
 });
@@ -92,8 +92,8 @@ describe('rejected: identity and duplicates', () => {
     await seed('scores/alice', { ...good({ score: 1200 }), createdAt: ago(60) });
     await assertFails(setDoc(mine(), good({ score: 1200 })));
   });
-  test('second submit within 30 s is rejected (rate limit)', async () => {
-    await seed('scores/alice', { ...good({ score: 800 }), createdAt: ago(10) });
+  test('second submit within 10 s is rejected (rate limit)', async () => {
+    await seed('scores/alice', { ...good({ score: 800 }), createdAt: ago(5) });
     await assertFails(setDoc(mine(), good({ score: 1500 })));
   });
   test('only changing the name is rejected', async () => {
