@@ -58,6 +58,8 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 }
 
 .top-actions { display: flex; gap: 6px; align-items: center; }
+#sound-btn { font-size: 1.05rem; }
+#sound-btn.off { color: var(--muted, #6b7180); text-decoration: line-through; }
 .text-btn {
   background: transparent;
   color: var(--accent);

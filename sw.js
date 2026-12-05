@@ -1,7 +1,7 @@
 // Service worker: lets the game open without a network connection.
 // Strategy: network first (always get the newest version when online),
 // fall back to the cached copy when offline.
-const CACHE = 'stackfall-v2';
+const CACHE = 'stackfall-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './src/pieces.js',
   './src/render.js',
   './src/input.js',
+  './src/audio.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
