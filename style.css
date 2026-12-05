@@ -138,21 +138,32 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 /* ---------- On-screen control buttons (touch screens) ---------- */
 .controls { display: none; }
 @media (pointer: coarse) {
-  :root { --controls-h: 58px; }
+  :root {
+    --btn-h: 50px;
+    --controls-h: calc(var(--btn-h) * 2 + 6px);
+  }
   .help-keys { display: none; }
-  /* 6 equal columns with a gap between the left (drop/rotate) and right (move) groups */
+  /* Two rows. Left thumb: HOLD over hard drop.
+     Right thumb: rotate buttons over the move buttons. */
   .controls {
     display: grid;
-    grid-template-columns: repeat(3, 1fr) 14px repeat(3, 1fr);
+    grid-template-columns: 1.3fr 14px repeat(6, 0.5fr);
+    grid-template-rows: repeat(2, var(--btn-h));
     gap: 6px;
     width: min(100%, 460px);
     touch-action: none;
   }
   .cluster { display: contents; }
-  .cluster:last-child button:first-child { grid-column: 5; }
+  .controls [data-action=hold]      { grid-column: 1; grid-row: 1; }
+  .controls [data-action=hardDrop]  { grid-column: 1; grid-row: 2; }
+  .controls [data-action=rotateCCW] { grid-column: 3 / span 3; grid-row: 1; }
+  .controls [data-action=rotateCW]  { grid-column: 6 / span 3; grid-row: 1; }
+  .controls [data-action=left]      { grid-column: 3 / span 2; grid-row: 2; }
+  .controls [data-action=down]      { grid-column: 5 / span 2; grid-row: 2; }
+  .controls [data-action=right]     { grid-column: 7 / span 2; grid-row: 2; }
   .controls button {
     min-width: 0;
-    height: var(--controls-h);
+    height: var(--btn-h);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -166,7 +177,7 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
   }
   .controls button.pressed { background: #2a2f3b; transform: scale(0.95); }
   .controls button.accent { border-color: var(--accent); color: var(--accent); }
-  .hold-panel { border-color: var(--accent); }
+  .controls button.small-text { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; }
   .controls svg {
     width: 24px; height: 24px;
     fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
