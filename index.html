@@ -57,8 +57,34 @@
       </aside>
     </div>
 
+    <!-- On-screen buttons, shown on touch screens only -->
+    <div id="controls" class="controls" aria-label="조작 버튼">
+      <div class="cluster">
+        <button data-action="left" aria-label="왼쪽">
+          <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>
+        </button>
+        <button data-action="down" aria-label="천천히 내리기">
+          <svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>
+        </button>
+        <button data-action="right" aria-label="오른쪽">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="cluster">
+        <button data-action="hold" class="small-text" aria-label="홀드">HOLD</button>
+        <button data-action="rotateCCW" aria-label="왼쪽으로 회전">
+          <svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
+        </button>
+        <button data-action="rotateCW" aria-label="오른쪽으로 회전">
+          <svg viewBox="0 0 24 24"><path d="m15 4 5 5-5 5"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/></svg>
+        </button>
+        <button data-action="hardDrop" class="accent" aria-label="바로 내리기">
+          <svg viewBox="0 0 24 24"><path d="M6 5l6 6 6-6"/><path d="M6 11l6 6 6-6"/><path d="M5 21h14"/></svg>
+        </button>
+      </div>
+    </div>
+
     <p class="help help-keys">← → 이동 · ↓ 천천히 내리기 · Space 바로 내리기 · ↑/X 회전 · Z 반대 회전 · C 홀드 · P 일시정지</p>
-    <p class="help help-touch">좌우로 끌기 이동 · 아래로 끌기 천천히 · 아래로 튕기기 바로 내리기 · 탭 회전(왼쪽 1/3은 반대 방향) · 위로 쓸기 홀드</p>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>

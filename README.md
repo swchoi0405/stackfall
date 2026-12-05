@@ -16,7 +16,7 @@ src/game.js       게임 규칙: 낙하, 고정, 줄 삭제, 점수, 레벨, 홀
 src/board.js      게임 보드 (grid), 충돌 판정, 줄 삭제
 src/pieces.js     블록 7종, 회전, wall kick, 7-bag 랜덤
 src/render.js     canvas 그리기
-src/input.js      키보드 + 터치 조작
+src/input.js      키보드 + 폰 버튼 조작
 tests/            게임 규칙 테스트 (Node 내장 test runner)
 assets/icons/     PWA 아이콘
 manifest.webmanifest  PWA 설정 (이름, 아이콘, 전체 화면)
@@ -30,15 +30,17 @@ python3 -m http.server 8000
 브라우저에서 http://localhost:8000 접속.
 
 ## 조작
-| 동작 | 키보드 | 터치 |
+| 동작 | 키보드 | 폰 버튼 |
 |---|---|---|
-| 좌우 이동 | ← → (누르고 있으면 반복) | 좌우로 끌기 |
-| 천천히 내리기 | ↓ | 아래로 끌기 |
-| 바로 내리기 | Space | 아래로 빠르게 튕기기 |
-| 회전 | ↑ 또는 X | 탭 |
-| 반대 회전 | Z | 보드 왼쪽 1/3 탭 |
-| 홀드 | C 또는 Shift | 위로 쓸기, HOLD 칸 탭 |
+| 좌우 이동 | ← → (누르고 있으면 반복) | ‹ › (누르고 있으면 반복) |
+| 천천히 내리기 | ↓ | ˅ (누르고 있으면 반복) |
+| 바로 내리기 | Space | 강조된 맨 오른쪽 버튼 |
+| 회전 | ↑ 또는 X | ↻ |
+| 반대 회전 | Z | ↺ |
+| 홀드 | C 또는 Shift | HOLD 버튼, HOLD 칸 탭 |
 | 일시정지 | P 또는 Esc | 우측 상단 버튼 |
+
+폰 버튼은 터치 화면(`pointer: coarse`)에서만 보입니다.
 
 ## 폰에 앱으로 설치
 - **Android (Chrome)**: 사이트 접속 → 우측 상단 `앱 설치` 버튼, 또는 메뉴 ⋮ → `홈 화면에 추가`
