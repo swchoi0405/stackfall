@@ -1,7 +1,7 @@
 // Online leaderboard using Firebase REST APIs (plain fetch, no SDK).
 // Python analogy: requests.post(url, json=...) and reading .json().
 //
-// Each device signs in once with Firebase Anonymous Auth (no password, no email)
+// Each device (browser) signs in once with Firebase Anonymous Auth (no password, no email)
 // and gets a uid. The player's best score lives at scores/{uid}; the rules in
 // firebase/firestore.rules let a uid write only its own document, only with a
 // higher score, at most once every 10 seconds.
@@ -89,22 +89,45 @@ async function postJson(url, body) {
   return res.json();
 }
 
-export async function getAuth(storage = localStorage, now = Date.now()) {
+// Refresh-token errors that mean "this account can never be used again".
+// Anything else (no network, timeout, 429 too many requests, 5xx server trouble,
+// 403 from the API-key website restriction) is temporary: keep the account.
+const DEAD_TOKEN = /TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|INVALID_GRANT_TYPE|MISSING_REFRESH_TOKEN/;
+export const RETRY_DELAYS_MS = [500, 1500]; // wait before the 2nd and 3rd try
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Returns fresh tokens, or null if the refresh token is definitely dead.
+// Throws (and leaves the saved account alone) if every try hit a temporary error.
+async function refreshTokens(refreshToken, wait) {
+  for (let attempt = 0; ; attempt++) {
+    let res = null;
+    try {
+      res = await fetchWithTimeout(`https://securetoken.googleapis.com/v1/token?key=${key()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+      });
+    } catch { /* network error or timeout: temporary */ }
+    if (res?.ok) {
+      const j = await res.json();
+      return { uid: j.user_id, idToken: j.id_token, refreshToken: j.refresh_token, expiresIn: j.expires_in };
+    }
+    if (res && res.status === 400) {
+      const j = await res.json().catch(() => ({}));
+      if (DEAD_TOKEN.test(j?.error?.message ?? '')) return null;
+    }
+    if (attempt >= RETRY_DELAYS_MS.length) throw new Error(`token refresh failed: ${res ? res.status : 'network'}`);
+    await wait(RETRY_DELAYS_MS[attempt]);
+  }
+}
+
+export async function getAuth(storage = localStorage, now = Date.now(), { wait = sleep } = {}) {
   const saved = loadAuth(storage);
   if (saved?.idToken && saved.expiresAt - 60_000 > now) return saved;
-  let auth;
-  if (saved?.refreshToken) {
-    const r = await fetchWithTimeout(`https://securetoken.googleapis.com/v1/token?key=${key()}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: saved.refreshToken }),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      auth = { uid: j.user_id, idToken: j.id_token, refreshToken: j.refresh_token, expiresIn: j.expires_in };
-    }
-  }
+  let auth = null;
+  if (saved?.refreshToken) auth = await refreshTokens(saved.refreshToken, wait); // may throw: keeps saved
   if (!auth) {
+    // First visit, or the old account is gone for good: make a new anonymous account.
     const j = await postJson(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key()}`, { returnSecureToken: true });
     auth = { uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, expiresIn: j.expiresIn };
   }
@@ -122,8 +145,8 @@ async function fetchMine(uid) {
 }
 
 // Returns { status: 'saved' } or { status: 'notBest', best } or { status: 'tooSoon', waitMs }.
-export async function submitScore(entry, { storage = localStorage, now = Date.now() } = {}) {
-  const auth = await getAuth(storage, now);
+export async function submitScore(entry, { storage = localStorage, now = Date.now(), wait } = {}) {
+  const auth = await getAuth(storage, now, wait ? { wait } : {});
   const mine = await fetchMine(auth.uid);
   if (mine && mine.score >= entry.score) return { status: 'notBest', best: mine.score };
   // +1 s margin: the phone's clock and the server's clock can differ slightly.

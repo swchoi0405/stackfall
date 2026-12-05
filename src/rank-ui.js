@@ -100,7 +100,7 @@ export function setupRankUI() {
       }
       myEntry = entry;
       await load();
-      status.textContent = '등록했어요! (기기마다 최고 기록 하나만 올라가요)';
+      status.textContent = '등록했어요! (계정(기기)당 최고 기록 1개만 올라가요)';
     } catch {
       status.textContent = '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     } finally {
