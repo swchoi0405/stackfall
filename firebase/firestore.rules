@@ -1,29 +1,49 @@
 rules_version = '2';
 // Paste this into Firebase console > Firestore Database > Rules, then Publish.
-// Anyone can read the leaderboard. Anyone can add a score, but only in the exact
-// shape the game sends, and nobody can edit or delete scores from the app.
+// Before publishing a change, run `npm run test:rules` (see README).
+//
+// Model: one document per player, scores/{uid}, where uid comes from Firebase
+// Anonymous Auth (the game signs in silently, no password). A player can only
+// write their own document, only raise their best score, at most once every
+// 30 seconds. Nobody can delete scores from the app.
+//
+// Limits (be honest about them): the score is still computed on the phone, so
+// a determined person can send a fake but "plausible" score. These rules only
+// reject impossible numbers and stop flooding the TOP 10 with one person.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /scores/{id} {
-      allow read: if true;
-      allow create: if validScore(request.resource.data);
-      allow update, delete: if false;
+
+    // Same check as plausibleScore() in src/leaderboard.js.
+    // Level must match the line count (a new level every 10 lines), and the
+    // score cannot exceed what that many lines + drop bonuses can give.
+    function validScore(d) {
+      return d.keys().hasOnly(['name', 'score', 'lines', 'level', 'createdAt'])
+        && d.keys().hasAll(['name', 'score', 'lines', 'level', 'createdAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+        && d.score is int && d.lines is int && d.level is int
+        && d.lines >= 0 && d.lines <= 100000
+        && d.level >= 1 && d.lines >= (d.level - 1) * 10 && d.lines < d.level * 10
+        && d.score > 0 && d.score <= d.lines * (200 * d.level + 170) + 4000
+        // createdAt must be the server's clock (client sends REQUEST_TIME transform)
+        && d.createdAt == request.time;
     }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /scores/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid) && validScore(request.resource.data);
+      allow update: if isOwner(uid) && validScore(request.resource.data)
+        && request.resource.data.score > resource.data.score
+        && request.time > resource.data.createdAt + duration.value(30, 's');
+      allow delete: if false;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;
     }
   }
-}
-
-function validScore(d) {
-  return d.keys().hasOnly(['name', 'score', 'lines', 'level', 'createdAt'])
-    && d.keys().hasAll(['name', 'score', 'lines', 'level', 'createdAt'])
-    && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
-    && d.score is int && d.score > 0 && d.score <= 10000000
-    && d.lines is int && d.lines >= 0 && d.lines <= 100000
-    && d.level is int && d.level >= 1 && d.level <= 10000
-    && d.createdAt is timestamp
-    && d.createdAt > request.time - duration.value(10, 'm')
-    && d.createdAt < request.time + duration.value(10, 'm');
 }

@@ -80,9 +80,12 @@ python3 -m http.server 8000
 1. [Firebase 콘솔](https://console.firebase.google.com)에서 프로젝트를 만들고 Firestore Database를 만든다 (위치 `asia-northeast3`, 프로덕션 모드).
 2. Firestore의 **규칙**(Rules) 탭에 [`firebase/firestore.rules`](firebase/firestore.rules) 내용을 붙여 넣고 게시(Publish)한다.
 3. 프로젝트 설정에서 웹 앱을 등록하고 `apiKey`, `projectId`를 [`src/config.js`](src/config.js)에 넣는다.
+4. **Authentication → 로그인 방법(Sign-in method) → 익명(Anonymous)** 을 사용 설정한다. 게임은 기기마다 비밀번호 없는 익명 계정을 하나 만들고, 그 계정의 최고 기록 하나만 `scores/{uid}`에 저장한다.
 
-`src/config.js`가 비어 있으면 랭킹은 꺼진 상태로 게임만 동작해요. `apiKey`는 공개돼도 되는 값이고, 누가 무엇을 쓸 수 있는지는 규칙 파일이 정해요 (점수 추가만 가능, 수정/삭제 불가, 이름 1~12자).
-점수는 폰에서 올리는 구조라 마음먹고 조작하면 가짜 점수를 넣을 수 있어요. 지인용이라 이 정도로 두었어요.
+`src/config.js`가 비어 있으면 랭킹은 꺼진 상태로 게임만 동작해요. `apiKey`는 공개돼도 되는 값이고, 누가 무엇을 쓸 수 있는지는 규칙 파일이 정해요.
+
+규칙이 막는 것: 남의 기록 쓰기, 삭제, 내 최고 기록보다 낮거나 같은 점수, 30초 안에 다시 등록, 줄 수·레벨과 맞지 않는 불가능한 점수(예: 0줄에 1천만 점), 클라이언트가 정한 시각.
+한계: 점수 계산은 여전히 폰에서 하므로, 마음먹으면 "그럴듯한" 가짜 점수는 넣을 수 있어요. 익명 계정을 계속 새로 만들면 여러 줄을 차지할 수도 있고요. 완전히 막으려면 서버가 플레이 기록을 다시 계산해서 검증해야 해요.
 
 ## 테스트
 ```
