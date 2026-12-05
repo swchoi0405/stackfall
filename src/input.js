@@ -1,6 +1,7 @@
-// Keyboard and on-screen button controls.
-// Both go through the same press()/release() so holding a button
+// Keyboard, on-screen button and touch gesture controls.
+// Keyboard and buttons go through the same press()/release() so holding a button
 // behaves exactly like holding a key (auto-repeat for left/right/down).
+import { COLS } from './board.js';
 
 const DAS_MS = 160; // delay before a held left/right starts repeating
 const ARR_MS = 45; // repeat interval while held
@@ -128,4 +129,56 @@ export function setupInput(game, buttonsEl, actions) {
   }
 
   return { update };
+}
+
+// ---------- Gesture mode (phone) ----------
+// Drag left/right: the piece follows your finger, one column per cell width.
+// Drag down: soft drop.   Quick flick down: hard drop.
+// Tap: rotate (left third of the board = counter-clockwise).   Swipe up: hold.
+export function setupGestures(game, boardEl, actions) {
+  let t = null;
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !actions.isPlaying() || !actions.gestureMode()) return;
+    e.preventDefault();
+    boardEl.setPointerCapture(e.pointerId);
+    t = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, time: performance.now(), moved: false };
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!t || e.pointerId !== t.id) return;
+    const cellPx = boardEl.getBoundingClientRect().width / COLS;
+    const dxTotal = Math.abs(e.clientX - t.sx);
+    const dyTotal = e.clientY - t.sy;
+    // Horizontal: move one column each time the finger passes one cell width
+    while (e.clientX - t.lx >= cellPx) { game.moveRight(); t.lx += cellPx; t.moved = true; }
+    while (t.lx - e.clientX >= cellPx) { game.moveLeft(); t.lx -= cellPx; t.moved = true; }
+    // Vertical: soft drop only while the drag is mostly downward
+    if (dyTotal > dxTotal) {
+      while (e.clientY - t.ly >= cellPx) { game.softDrop(); t.ly += cellPx; t.moved = true; }
+    } else {
+      t.ly = e.clientY;
+    }
+  });
+
+  const end = (e) => {
+    if (!t || e.pointerId !== t.id) return;
+    const rect = boardEl.getBoundingClientRect();
+    const cellPx = rect.width / COLS;
+    const dx = e.clientX - t.sx;
+    const dy = e.clientY - t.sy;
+    const dt = performance.now() - t.time;
+    if (e.type === 'pointerup') {
+      if (dy > cellPx * 2 && dt < 250 && Math.abs(dx) < dy) {
+        game.hardDrop(); // quick flick down
+      } else if (-dy > cellPx * 2.5 && Math.abs(dx) < -dy) {
+        game.hold(); // swipe up
+      } else if (!t.moved && Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 300) {
+        game.rotate(e.clientX - rect.left < rect.width / 3 ? -1 : 1); // tap
+      }
+    }
+    t = null;
+  };
+  boardEl.addEventListener('pointerup', end);
+  boardEl.addEventListener('pointercancel', end);
 }
