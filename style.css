@@ -223,6 +223,23 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
   .overlay p { font-size: 0.85rem; }
 }
 
+@media (max-width: 600px) and (orientation: portrait) and (min-height: 521px) {
+  /* Touch phones: no title row. Sound / pause sit in a small column at the top-right
+     edge, so the board gets that height. (The title is still on the start screen.) */
+  html.touch .topbar {
+    position: absolute; z-index: 5;
+    top: calc(max(8px, env(safe-area-inset-top)) + var(--extra-top, 0px));
+    right: max(4px, env(safe-area-inset-right));
+    width: auto; min-width: 0;
+  }
+  html.touch .topbar h1 { display: none; }
+  html.touch .top-actions { flex-direction: column; gap: 4px; }
+  /* When the board is wide, shrink the NEXT box so it never sits under the button column. */
+  html.touch .panel:has(#next) { margin-right: max(0px, calc(40px - (100vw - var(--board-h) / 2 - 4px) / 2)); }
+  html.touch .top-actions .icon-btn { width: 32px; height: 34px; }
+  html.touch .top-actions .text-btn { width: 32px; padding: 2px; font-size: 0.6rem; line-height: 1.2; white-space: normal; }
+}
+
 /* ---------- Control mode switch (touch screens) ---------- */
 .mode-switch { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .mode-switch[hidden] { display: none; }
