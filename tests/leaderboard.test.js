@@ -135,3 +135,65 @@ test('submitScore skips a score lower than my best, and waits 10 s between submi
     { status: 'tooSoon', waitMs: 6_000 });
   assert.ok(!calls.some((c) => c.url.includes(':commit')));
 });
+
+// ---- token refresh: temporary errors must not replace the saved account ----
+const savedExpired = (storage) => storage.setItem('stackfall-auth',
+  JSON.stringify({ uid: 'old', idToken: 'x', refreshToken: 'r-old', expiresAt: 0 }));
+const noWait = async () => {};
+
+for (const [label, reply] of [
+  ['429 too many requests', { status: 429, body: { error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER' } } }],
+  ['503 server error', { status: 503 }],
+  ['403 (API key website restriction)', { status: 403 }],
+  ['400 without a dead-token reason', { status: 400, body: { error: { message: 'SOMETHING_ELSE' } } }],
+]) {
+  test(`token refresh ${label}: retries 3 times, keeps the old account, never signs up`, async () => {
+    const storage = fakeStorage();
+    savedExpired(storage);
+    const calls = fakeFetch([
+      ['securetoken', reply],
+      ['accounts:signUp', { body: { localId: 'NEW', idToken: 't', refreshToken: 'r', expiresIn: '3600' } }],
+    ]);
+    await assert.rejects(getAuth(storage, 10_000_000, { wait: noWait }));
+    assert.equal(calls.filter((c) => c.url.includes('securetoken')).length, 3);
+    assert.ok(!calls.some((c) => c.url.includes('signUp')));
+    assert.equal(JSON.parse(storage.getItem('stackfall-auth')).uid, 'old');
+  });
+}
+
+test('token refresh network error: keeps the old account', async () => {
+  const storage = fakeStorage();
+  savedExpired(storage);
+  let signUps = 0;
+  globalThis.fetch = async (url) => {
+    if (url.includes('signUp')) signUps++;
+    throw new TypeError('Failed to fetch');
+  };
+  await assert.rejects(getAuth(storage, 10_000_000, { wait: noWait }));
+  assert.equal(signUps, 0);
+  assert.equal(JSON.parse(storage.getItem('stackfall-auth')).uid, 'old');
+});
+
+test('token refresh recovers on the 2nd try with the same account', async () => {
+  const storage = fakeStorage();
+  savedExpired(storage);
+  let n = 0;
+  const waits = [];
+  fakeFetch([['securetoken', () => (++n === 1 ? { status: 503 }
+    : { body: { user_id: 'old', id_token: 't2', refresh_token: 'r2', expires_in: '3600' } })]]);
+  const a = await getAuth(storage, 10_000_000, { wait: async (ms) => waits.push(ms) });
+  assert.equal(a.uid, 'old');
+  assert.deepEqual(waits, [500]);
+});
+
+test('dead refresh token (INVALID_REFRESH_TOKEN) is the only case that makes a new account', async () => {
+  const storage = fakeStorage();
+  savedExpired(storage);
+  const calls = fakeFetch([
+    ['securetoken', { status: 400, body: { error: { message: 'INVALID_REFRESH_TOKEN' } } }],
+    ['accounts:signUp', { body: { localId: 'NEW', idToken: 't', refreshToken: 'r', expiresIn: '3600' } }],
+  ]);
+  const a = await getAuth(storage, 10_000_000, { wait: noWait });
+  assert.equal(a.uid, 'NEW');
+  assert.equal(calls.filter((c) => c.url.includes('securetoken')).length, 1);
+});

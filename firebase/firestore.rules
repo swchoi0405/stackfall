@@ -2,14 +2,15 @@ rules_version = '2';
 // Paste this into Firebase console > Firestore Database > Rules, then Publish.
 // Before publishing a change, run `npm run test:rules` (see README).
 //
-// Model: one document per player, scores/{uid}, where uid comes from Firebase
+// Model: one document per anonymous account (= per device/browser), scores/{uid}, where uid comes from Firebase
 // Anonymous Auth (the game signs in silently, no password). A player can only
 // write their own document, only raise their best score, at most once every
 // 10 seconds. Nobody can delete scores from the app.
 //
 // Limits (be honest about them): the score is still computed on the phone, so
 // a determined person can send a fake but "plausible" score. These rules only
-// reject impossible numbers and stop flooding the TOP 10 with one person.
+// reject impossible numbers and stop one account from flooding the TOP 10
+// (one person with several devices/accounts can still hold several rows).
 service cloud.firestore {
   match /databases/{database}/documents {
 

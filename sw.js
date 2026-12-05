@@ -30,9 +30,12 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  // Remove caches from older versions
+  // Remove caches from older Stackfall versions only. Other apps on the same
+  // origin (swchoi0405.github.io/other-repo) share this cache storage: leave theirs.
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((k) => k.startsWith('stackfall-') && k !== CACHE).map((k) => caches.delete(k))
+    ))
   );
   self.clients.claim();
 });

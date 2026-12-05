@@ -80,7 +80,7 @@ python3 -m http.server 8000
 1. [Firebase 콘솔](https://console.firebase.google.com)에서 프로젝트를 만들고 Firestore Database를 만든다 (위치 `asia-northeast3`, 프로덕션 모드).
 2. Firestore의 **규칙**(Rules) 탭에 [`firebase/firestore.rules`](firebase/firestore.rules) 내용을 붙여 넣고 게시(Publish)한다.
 3. 프로젝트 설정에서 웹 앱을 등록하고 `apiKey`, `projectId`를 [`src/config.js`](src/config.js)에 넣는다.
-4. **Authentication → 로그인 방법(Sign-in method) → 익명(Anonymous)** 을 사용 설정한다. 게임은 기기마다 비밀번호 없는 익명 계정을 하나 만들고, 그 계정의 최고 기록 하나만 `scores/{uid}`에 저장한다.
+4. **Authentication → 로그인 방법(Sign-in method) → 익명(Anonymous)** 을 사용 설정한다. 게임은 기기(브라우저)마다 비밀번호 없는 익명 계정을 하나 만들고, 그 계정의 최고 기록 하나만 `scores/{uid}`에 저장한다. 즉 **계정(기기)당 최고 기록 1개**이고, 사람당 1개는 아니다 (여러 기기·브라우저를 쓰거나 저장소를 지우면 줄이 늘어날 수 있다).
 
 `src/config.js`가 비어 있으면 랭킹은 꺼진 상태로 게임만 동작해요. `apiKey`는 공개돼도 되는 값이고, 누가 무엇을 쓸 수 있는지는 규칙 파일이 정해요.
 
