@@ -133,7 +133,7 @@ function frame(now) {
 
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 const HOW_TO = isTouch
-  ? '아래 버튼으로 조작해요.\n◀ ▶ ▼는 누르고 있으면 계속 움직여요.\n위의 HOLD 칸을 누르면 블록을 보관해요.'
+  ? '아래 버튼으로 조작해요.\n◀ ▶ ▼는 누르고 있으면 계속 움직여요.'
   : '← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.\n\n${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
