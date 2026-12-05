@@ -162,6 +162,19 @@ const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
 
+// ---------- Block zoom on phones ----------
+// iPhone Safari ignores user-scalable=no, so also cancel its zoom gestures directly.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = performance.now();
+  if (now - lastTouchEnd < 350) e.preventDefault(); // second tap of a double tap
+  lastTouchEnd = now;
+}, { passive: false });
+
 // ---------- Install as an app (PWA) ----------
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
