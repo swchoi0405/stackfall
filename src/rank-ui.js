@@ -57,13 +57,23 @@ export function setupRankUI() {
     form.querySelector('button').disabled = true;
     status.textContent = '등록 중…';
     try {
-      await submitScore(entry);
+      const result = await submitScore(entry);
+      if (result.status === 'tooSoon') {
+        status.textContent = '방금 등록했어요. 30초 뒤에 다시 눌러 주세요.';
+        return;
+      }
       pending = null;
-      myEntry = entry;
       form.hidden = true;
       input.blur();
+      if (result.status === 'notBest') {
+        myEntry = null;
+        await load();
+        status.textContent = `내 최고 기록(${result.best.toLocaleString()}점)보다 낮아서 등록하지 않았어요.`;
+        return;
+      }
+      myEntry = entry;
       await load();
-      status.textContent = '등록했어요!';
+      status.textContent = '등록했어요! (기기마다 최고 기록 하나만 올라가요)';
     } catch {
       status.textContent = '등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     } finally {
