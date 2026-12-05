@@ -2,7 +2,7 @@
 import { COLS, ROWS } from './board.js';
 import { Game } from './game.js';
 import { fitCanvas, drawBoard, drawMini } from './render.js';
-import { setupInput } from './input.js';
+import { setupInput, setupGestures } from './input.js';
 
 const BEST_KEY = 'stackfall-best';
 
@@ -132,10 +132,34 @@ function frame(now) {
 }
 
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
-const HOW_TO = isTouch
-  ? '아래 버튼으로 조작해요.\n◀ ▶ ▼는 누르고 있으면 계속 움직여요.'
-  : '← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
-showOverlay('Stackfall', `가로줄을 채우면 사라져요.\n\n${HOW_TO}`, '시작');
+
+// ---------- Control mode on phones: 'buttons' or 'gesture' ----------
+const MODE_KEY = 'stackfall-control';
+const MODE_HELP = {
+  buttons: '왼손 HOLD·바로 내리기, 오른손 회전·이동\n◀ ▶ ▼는 누르고 있으면 계속 움직여요.',
+  gesture: '좌우로 끌기: 이동 · 탭: 회전\n아래로 끌기: 천천히 · 아래로 튕기기: 바로\n위로 쓸기: 홀드',
+};
+let controlMode = localStorage.getItem(MODE_KEY) === 'gesture' ? 'gesture' : 'buttons';
+
+function applyMode(mode) {
+  controlMode = mode;
+  localStorage.setItem(MODE_KEY, mode);
+  document.body.classList.toggle('mode-gesture', mode === 'gesture');
+  for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('active', b.dataset.mode === mode);
+  $('mode-help').textContent = MODE_HELP[mode];
+}
+if (isTouch) {
+  $('mode-switch').hidden = false;
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => applyMode(b.dataset.mode));
+  applyMode(controlMode);
+}
+setupGestures(game, boardCanvas, {
+  isPlaying: () => state === 'playing' && !game.paused,
+  gestureMode: () => controlMode === 'gesture',
+});
+
+const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
+showOverlay('Stackfall', `가로줄을 채우면 사라져요.${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
 
 // ---------- Install as an app (PWA) ----------
