@@ -11,9 +11,13 @@
 ```
 index.html        진입 페이지
 style.css         기본 스타일
-src/main.js       게임 루프 진입점
-src/board.js      게임 보드 (grid)
-src/pieces.js     블록 정의
+src/main.js       진입점: 게임 루프, 화면 상태(시작/일시정지/게임 오버)
+src/game.js       게임 규칙: 낙하, 고정, 줄 삭제, 점수, 레벨, 홀드 (DOM 없음)
+src/board.js      게임 보드 (grid), 충돌 판정, 줄 삭제
+src/pieces.js     블록 7종, 회전, wall kick, 7-bag 랜덤
+src/render.js     canvas 그리기
+src/input.js      키보드 + 터치 조작
+tests/            게임 규칙 테스트 (Node 내장 test runner)
 assets/icons/     PWA 아이콘
 manifest.webmanifest
 ```
@@ -23,6 +27,22 @@ manifest.webmanifest
 python3 -m http.server 8000
 ```
 브라우저에서 http://localhost:8000 접속.
+
+## 조작
+| 동작 | 키보드 | 터치 |
+|---|---|---|
+| 좌우 이동 | ← → (누르고 있으면 반복) | 좌우로 끌기 |
+| 천천히 내리기 | ↓ | 아래로 끌기 |
+| 바로 내리기 | Space | 아래로 빠르게 튕기기 |
+| 회전 | ↑ 또는 X | 탭 |
+| 반대 회전 | Z | 보드 왼쪽 1/3 탭 |
+| 홀드 | C 또는 Shift | 위로 쓸기, HOLD 칸 탭 |
+| 일시정지 | P 또는 Esc | 우측 상단 버튼 |
+
+## 테스트
+```
+npm test
+```
 
 ## 로드맵
 작업 현황은 Notion의 Stackfall 작업 보드에서 관리합니다.

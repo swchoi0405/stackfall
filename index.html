@@ -2,14 +2,53 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
   <title>Stackfall</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>Stackfall</h1>
-  <canvas id="board" width="300" height="600"></canvas>
+  <main class="app">
+    <header class="topbar">
+      <h1>Stackfall</h1>
+      <button id="pause-btn" class="icon-btn" aria-label="일시정지">II</button>
+    </header>
+
+    <div class="game">
+      <aside class="side">
+        <section class="panel">
+          <h2>HOLD</h2>
+          <canvas id="hold" class="mini"></canvas>
+        </section>
+        <section class="panel stats">
+          <div><span>SCORE</span><strong id="score">0</strong></div>
+          <div><span>LEVEL</span><strong id="level">1</strong></div>
+          <div><span>LINES</span><strong id="lines">0</strong></div>
+          <div><span>BEST</span><strong id="best">0</strong></div>
+        </section>
+      </aside>
+
+      <div class="board-wrap">
+        <canvas id="board"></canvas>
+        <div id="overlay" class="overlay">
+          <h2 id="overlay-title">Stackfall</h2>
+          <p id="overlay-text"></p>
+          <button id="overlay-btn" class="primary-btn">시작</button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>NEXT</h2>
+          <canvas id="next" class="mini tall"></canvas>
+        </section>
+      </aside>
+    </div>
+
+    <p class="help help-keys">← → 이동 · ↓ 천천히 내리기 · Space 바로 내리기 · ↑/X 회전 · Z 반대 회전 · C 홀드 · P 일시정지</p>
+    <p class="help help-touch">좌우로 끌기 이동 · 아래로 끌기 천천히 · 아래로 튕기기 바로 내리기 · 탭 회전(왼쪽 1/3은 반대 방향) · 위로 쓸기 홀드</p>
+  </main>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
