@@ -9,15 +9,17 @@ export function createBoard() {
   return Array.from({ length: TOTAL_ROWS }, () => Array(COLS).fill(0));
 }
 
-// True if the matrix placed at (x, y) overlaps a wall, the floor or a filled cell.
+// True if the matrix placed at (x, y) overlaps a wall, the ceiling, the floor or a filled cell.
+// The ceiling is the top of the hidden rows: a wall kick must never lift a piece above the board
+// (merge() would then write to a row that does not exist).
 export function collides(board, matrix, x, y) {
   for (let r = 0; r < matrix.length; r++) {
     for (let c = 0; c < matrix[r].length; c++) {
       if (!matrix[r][c]) continue;
       const bx = x + c;
       const by = y + r;
-      if (bx < 0 || bx >= COLS || by >= TOTAL_ROWS) return true;
-      if (by >= 0 && board[by][bx]) return true;
+      if (bx < 0 || bx >= COLS || by < 0 || by >= TOTAL_ROWS) return true;
+      if (board[by][bx]) return true;
     }
   }
   return false;
