@@ -132,10 +132,45 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 }
 
 .help { margin: 0; max-width: 560px; font-size: 0.75rem; color: var(--muted); text-align: center; }
-.help-touch { display: none; }
+
+/* ---------- On-screen control buttons (touch screens) ---------- */
+.controls { display: none; }
 @media (pointer: coarse) {
+  :root { --controls-h: 58px; }
   .help-keys { display: none; }
-  .help-touch { display: block; }
+  /* 7 equal columns with a wider gap between the left (move) and right (rotate/drop) groups */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) 6px repeat(4, 1fr);
+    gap: 6px;
+    width: min(100%, 460px);
+    touch-action: none;
+  }
+  .cluster { display: contents; }
+  .cluster:last-child button:first-child { grid-column: 5; }
+  .controls button {
+    min-width: 0;
+    height: var(--controls-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .controls button.pressed { background: #2a2f3b; transform: scale(0.95); }
+  .controls button.accent { border-color: var(--accent); color: var(--accent); }
+  .controls button.small-text { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; }
+  .controls svg {
+    width: 24px; height: 24px;
+    fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  /* leave room for the buttons on tablets / landscape too */
+  :root { --board-h: min(calc(100dvh - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 }
 
 /* ---------- Phone (narrow portrait) layout ----------
@@ -143,7 +178,7 @@ h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; }
 @media (max-width: 600px) and (orientation: portrait) {
   :root {
     --top-row-h: 76px;
-    --board-h: min(calc(100dvh - var(--top-row-h) - 96px), calc((100vw - 20px) * 2));
+    --board-h: min(calc(100dvh - var(--top-row-h) - var(--controls-h, 0px) - 100px), calc((100vw - 20px) * 2));
   }
   .app { justify-content: flex-start; gap: 8px; }
   .topbar { width: calc(var(--board-h) / 2 + 4px); min-width: 280px; }

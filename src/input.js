@@ -1,13 +1,31 @@
-// Keyboard and touch controls.
-import { COLS } from './board.js';
+// Keyboard and on-screen button controls.
+// Both go through the same press()/release() so holding a button
+// behaves exactly like holding a key (auto-repeat for left/right/down).
 
-const DAS_MS = 160; // delay before a held left/right key starts repeating
+const DAS_MS = 160; // delay before a held left/right starts repeating
 const ARR_MS = 45; // repeat interval while held
 const SOFT_MS = 40; // soft drop repeat interval
 
-export function setupInput(game, boardEl, actions) {
-  // ---------- Keyboard ----------
-  const held = new Set();
+// Keyboard key -> action name
+const KEY_ACTION = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowDown: 'down',
+  ArrowUp: 'rotateCW',
+  KeyX: 'rotateCW',
+  KeyZ: 'rotateCCW',
+  Space: 'hardDrop',
+  KeyC: 'hold',
+  ShiftLeft: 'hold',
+  ShiftRight: 'hold',
+  KeyP: 'pause',
+  Escape: 'pause',
+  KeyR: 'primary',
+  Enter: 'primary',
+};
+
+export function setupInput(game, buttonsEl, actions) {
+  const held = new Set(); // actions currently held down
   let dir = 0; // -1 left, +1 right, 0 none
   let dasTimer = 0;
   let arrTimer = 0;
@@ -15,60 +33,79 @@ export function setupInput(game, boardEl, actions) {
 
   const move = (d) => (d < 0 ? game.moveLeft() : game.moveRight());
 
-  function startDir(d) {
-    dir = d;
-    dasTimer = 0;
-    arrTimer = 0;
-    move(d);
-  }
-
-  window.addEventListener('keydown', (e) => {
-    const k = e.code;
-    const handled = [
-      'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space',
-      'KeyX', 'KeyZ', 'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyP', 'Escape', 'KeyR', 'Enter',
-    ];
-    if (!handled.includes(k)) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    held.add(k);
+  function press(action) {
+    if (held.has(action)) return;
+    held.add(action);
 
     if (!actions.isPlaying()) {
-      if (k === 'KeyP' || k === 'Escape') actions.pause();
-      if (k === 'KeyR' || k === 'Enter' || k === 'Space') actions.primary();
+      if (action === 'pause') actions.pause();
+      if (action === 'primary' || action === 'hardDrop') actions.primary();
       return;
     }
 
-    switch (k) {
-      case 'ArrowLeft': startDir(-1); break;
-      case 'ArrowRight': startDir(1); break;
-      case 'ArrowDown': game.softDrop(); softTimer = 0; break;
-      case 'ArrowUp':
-      case 'KeyX': game.rotate(1); break;
-      case 'KeyZ': game.rotate(-1); break;
-      case 'Space': game.hardDrop(); break;
-      case 'KeyC':
-      case 'ShiftLeft':
-      case 'ShiftRight': game.hold(); break;
-      case 'KeyP':
-      case 'Escape': actions.pause(); break;
-      case 'KeyR':
-      case 'Enter': actions.primary(); break;
+    switch (action) {
+      case 'left':
+      case 'right':
+        dir = action === 'left' ? -1 : 1;
+        dasTimer = 0;
+        arrTimer = 0;
+        move(dir);
+        break;
+      case 'down': game.softDrop(); softTimer = 0; break;
+      case 'rotateCW': game.rotate(1); break;
+      case 'rotateCCW': game.rotate(-1); break;
+      case 'hardDrop': game.hardDrop(); break;
+      case 'hold': game.hold(); break;
+      case 'pause': actions.pause(); break;
+      case 'primary': actions.primary(); break;
     }
-  });
+  }
 
+  function release(action) {
+    held.delete(action);
+    if (action === 'left' && dir === -1) dir = held.has('right') ? 1 : 0;
+    if (action === 'right' && dir === 1) dir = held.has('left') ? -1 : 0;
+  }
+
+  // ---------- Keyboard ----------
+  window.addEventListener('keydown', (e) => {
+    const action = KEY_ACTION[e.code];
+    if (!action) return;
+    e.preventDefault();
+    if (!e.repeat) press(action);
+  });
   window.addEventListener('keyup', (e) => {
-    held.delete(e.code);
-    if (e.code === 'ArrowLeft' && dir === -1) dir = held.has('ArrowRight') ? 1 : 0;
-    if (e.code === 'ArrowRight' && dir === 1) dir = held.has('ArrowLeft') ? -1 : 0;
+    const action = KEY_ACTION[e.code];
+    if (action) release(action);
   });
-
   window.addEventListener('blur', () => {
     held.clear();
     dir = 0;
   });
 
-  // Called every frame to repeat held keys.
+  // ---------- On-screen buttons (phone) ----------
+  // Each button has data-action="left" etc.
+  for (const btn of buttonsEl.querySelectorAll('[data-action]')) {
+    const action = btn.dataset.action;
+    const down = (e) => {
+      e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
+      btn.classList.add('pressed');
+      navigator.vibrate?.(8);
+      press(action);
+    };
+    const up = () => {
+      btn.classList.remove('pressed');
+      release(action);
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault()); // no long-press menu
+  }
+
+  // Called every frame to repeat held moves.
   function update(dt) {
     if (!actions.isPlaying()) return;
     if (dir !== 0) {
@@ -81,7 +118,7 @@ export function setupInput(game, boardEl, actions) {
         }
       }
     }
-    if (held.has('ArrowDown')) {
+    if (held.has('down')) {
       softTimer += dt;
       while (softTimer >= SOFT_MS) {
         softTimer -= SOFT_MS;
@@ -89,51 +126,6 @@ export function setupInput(game, boardEl, actions) {
       }
     }
   }
-
-  // ---------- Touch (pointer events) ----------
-  // drag left/right: move one column per cell width
-  // drag down: soft drop       fast flick down: hard drop
-  // tap: rotate (left third of the board = counter-clockwise)
-  // swipe up: hold
-  let touch = null;
-
-  boardEl.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || !actions.isPlaying()) return;
-    e.preventDefault();
-    boardEl.setPointerCapture(e.pointerId);
-    touch = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: false };
-  });
-
-  boardEl.addEventListener('pointermove', (e) => {
-    if (!touch || e.pointerId !== touch.id) return;
-    const cellPx = boardEl.getBoundingClientRect().width / COLS;
-    while (e.clientX - touch.lx >= cellPx) { game.moveRight(); touch.lx += cellPx; touch.moved = true; }
-    while (touch.lx - e.clientX >= cellPx) { game.moveLeft(); touch.lx -= cellPx; touch.moved = true; }
-    while (e.clientY - touch.ly >= cellPx) { game.softDrop(); touch.ly += cellPx; touch.moved = true; }
-  });
-
-  const endTouch = (e) => {
-    if (!touch || e.pointerId !== touch.id) return;
-    const rect = boardEl.getBoundingClientRect();
-    const cellPx = rect.width / COLS;
-    const dx = e.clientX - touch.sx;
-    const dy = e.clientY - touch.sy;
-    const dt = performance.now() - touch.t;
-
-    if (e.type === 'pointerup') {
-      if (dy > cellPx * 2 && dt < 250 && dy / dt > 0.6 && Math.abs(dx) < dy) {
-        game.hardDrop();
-      } else if (-dy > cellPx * 2.5 && Math.abs(dx) < -dy) {
-        game.hold();
-      } else if (!touch.moved && Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 300) {
-        const leftThird = e.clientX - rect.left < rect.width / 3;
-        game.rotate(leftThird ? -1 : 1);
-      }
-    }
-    touch = null;
-  };
-  boardEl.addEventListener('pointerup', endTouch);
-  boardEl.addEventListener('pointercancel', endTouch);
 
   return { update };
 }

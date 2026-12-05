@@ -66,7 +66,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'playing' && !game.paused) togglePause();
 });
 
-const input = setupInput(game, boardCanvas, {
+const input = setupInput(game, $('controls'), {
   pause: togglePause,
   primary,
   isPlaying: () => state === 'playing' && !game.paused,
@@ -121,7 +121,7 @@ function frame(now) {
 
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 const HOW_TO = isTouch
-  ? '좌우로 끌기: 이동\n탭: 회전 (왼쪽 1/3은 반대)\n아래로 끌기: 천천히 내리기\n아래로 튕기기: 바로 내리기\n위로 쓸기: 홀드'
+  ? '아래 버튼으로 조작해요.\n◀ ▶ ▼는 누르고 있으면 계속 움직여요.'
   : '← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.\n\n${HOW_TO}`, '시작');
 requestAnimationFrame(frame);
