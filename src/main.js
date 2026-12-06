@@ -2,7 +2,7 @@
 import { COLS, ROWS } from './board.js';
 import { Game } from './game.js';
 import { fitCanvas, drawBoard, drawMini } from './render.js';
-import { setupInput, setupGestures } from './input.js';
+import { setupInput, setupGestures, setupMouse } from './input.js';
 import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
 import { setupRankUI } from './rank-ui.js';
@@ -211,7 +211,9 @@ setupGestures(game, boardCanvas, {
   gestureMode: () => controlMode === 'gesture',
 });
 
-const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지';
+setupMouse(game, boardCanvas, { isPlaying: () => state === 'playing' && !game.paused });
+
+const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지\n마우스: 보드 위에서 움직여 이동 · 클릭 회전\n휠 ↓ 천천히 · 휠 ↑ 홀드 · 휠 클릭 바로 내리기';
 showOverlay('Stackfall', `가로줄을 채우면 사라져요.${HOW_TO}`, '시작');
 rank.show();
 requestAnimationFrame(frame);
