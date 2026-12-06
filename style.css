@@ -8,6 +8,9 @@
   --side-w: clamp(64px, 18vw, 120px);
   /* board height: fit the screen height and leave room for the two side panels */
   --board-h: min(76vh, calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px);
+  /* top/bottom padding of .app: safe areas (notch, Android gesture bar) + extra room */
+  --pad-top: calc(max(8px, env(safe-area-inset-top)) + var(--extra-top, 0px));
+  --pad-bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--extra-bottom, 0px));
 }
 
 * { box-sizing: border-box; }
@@ -33,7 +36,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: calc(max(8px, env(safe-area-inset-top)) + var(--extra-top, 0px)) 8px max(8px, env(safe-area-inset-bottom));
+  padding: var(--pad-top) 8px var(--pad-bottom);
 }
 
 .topbar {
@@ -188,14 +191,19 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
     fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
   }
   /* leave room for the buttons on tablets / landscape too */
-  html.touch { --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--controls-h) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
+  html.touch { --board-h: min(calc(100dvh - var(--pad-top) - var(--pad-bottom) - var(--controls-h) - 104px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 
 /* ---------- Phone (narrow portrait) layout ----------
    HOLD | stats | NEXT in one compact row on top, board fills the rest. */
 @media (max-width: 600px) and (orientation: portrait) {
   :root, html.touch {
     --top-row-h: 76px;
-    --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--top-row-h) - var(--controls-h, 0px) - 100px), calc((100vw - 20px) * 2));
+    --phone-slack: 14px;
+  }
+  /* a little air between the buttons and the bottom edge / gesture bar */
+  html.touch {
+    --extra-bottom: 12px;
+    --board-h: min(calc(100dvh - var(--pad-top) - var(--pad-bottom) - var(--top-row-h) - var(--controls-h, 0px) - var(--phone-slack)), calc((100vw - 20px) * 2));
   }
   .app { justify-content: flex-start; gap: 8px; }
   .topbar { width: calc(var(--board-h) / 2 + 4px); min-width: 280px; }
@@ -254,9 +262,9 @@ html.touch .overlay { position: fixed; z-index: 10; padding: max(16px, env(safe-
 
 /* Gesture mode: no buttons, the board gets the space */
 body.mode-gesture .controls { display: none; }
-html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px) - 120px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
+html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--pad-top) - var(--pad-bottom) - 104px), calc((100vw - 2 * var(--side-w) - 40px) * 2), 680px); }
 @media (max-width: 600px) and (orientation: portrait) {
-  body.mode-gesture, html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--extra-top, 0px) - var(--top-row-h) - 100px), calc((100vw - 20px) * 2)); }
+  body.mode-gesture, html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--pad-top) - var(--pad-bottom) - var(--top-row-h) - var(--phone-slack)), calc((100vw - 20px) * 2)); }
 }
 
 /* ---------- Short touch screens: phone landscape, Flip cover screen ----------
