@@ -210,3 +210,21 @@ test('paused game ignores input and gravity', () => {
   g.togglePause();
   assert.equal(g.moveLeft(), true);
 });
+
+test('moveToward slides the piece to the mouse column and stops at walls', () => {
+  const g = new Game(seeded(3));
+  g.piece = { type: 'O', rot: 0, x: 4, y: 5 }; // O fills board cols 4,5
+  assert.equal(g.centerX(), 5);
+  g.moveToward(5.3); // under half a cell away: stay
+  assert.equal(g.centerX(), 5);
+  g.moveToward(7.4); // nearest whole position is 7
+  assert.equal(g.centerX(), 7);
+  g.moveToward(8.1);
+  assert.equal(g.centerX(), 8);
+  g.moveToward(100); // far right: stops at the wall
+  assert.equal(g.centerX(), COLS - 1);
+  g.moveToward(-5);
+  assert.equal(g.centerX(), 1);
+  g.paused = true;
+  assert.equal(g.moveToward(9), 0);
+});

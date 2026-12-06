@@ -183,3 +183,59 @@ export function setupGestures(game, boardEl, actions) {
   boardEl.addEventListener('pointerup', end);
   boardEl.addEventListener('pointercancel', end);
 }
+
+// ---------- Mouse (PC) ----------
+// Move the mouse over the board: the piece follows the cursor's column.
+// Left click: rotate.  Right click: rotate the other way.  Wheel down: soft drop.
+// Wheel up: hold.  Middle click (wheel button): hard drop.
+// Only reacts to a real mouse on the board itself, so clicks on buttons, the
+// HOLD box or the overlay never turn into game moves; touch and pen are left
+// to setupGestures.
+const WHEEL_STEP = 50; // wheel distance (px) per soft drop row
+const WHEEL_HOLD_GAP_MS = 400; // one hold per wheel-up flick
+
+export function setupMouse(game, boardEl, actions) {
+  let wheelAcc = 0;
+  let lastHold = -Infinity;
+  const isMouse = (e) => e.pointerType === 'mouse';
+
+  const colAt = (e) => {
+    const r = boardEl.getBoundingClientRect();
+    return ((e.clientX - r.left) / r.width) * COLS;
+  };
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!isMouse(e) || !actions.isPlaying()) return;
+    game.moveToward(colAt(e));
+  });
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (!isMouse(e) || !actions.isPlaying()) return;
+    e.preventDefault(); // no text selection / middle-click autoscroll
+    if (e.button === 0) game.rotate(1);
+    else if (e.button === 2) game.rotate(-1);
+    else if (e.button === 1) game.hardDrop();
+  });
+  // Some browsers start autoscroll on middle mousedown even after pointerdown
+  boardEl.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  boardEl.addEventListener('auxclick', (e) => e.preventDefault());
+  boardEl.addEventListener('contextmenu', (e) => e.preventDefault()); // right click = rotate, not a menu
+
+  boardEl.addEventListener('wheel', (e) => {
+    if (!actions.isPlaying()) return;
+    e.preventDefault(); // don't scroll the page while playing
+    const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    if ((px > 0) !== (wheelAcc > 0)) wheelAcc = 0; // direction changed
+    wheelAcc += px;
+    while (wheelAcc >= WHEEL_STEP) {
+      wheelAcc -= WHEEL_STEP;
+      game.softDrop();
+    }
+    if (wheelAcc <= -WHEEL_STEP) {
+      wheelAcc = 0;
+      const now = performance.now();
+      if (now - lastHold > WHEEL_HOLD_GAP_MS) game.hold();
+      lastHold = now; // a long touchpad swipe keeps extending the gap
+    }
+  }, { passive: false });
+}

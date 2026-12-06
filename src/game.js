@@ -104,6 +104,25 @@ export class Game {
     return false;
   }
 
+  // Horizontal middle of the piece's filled cells, in columns (board left edge = 0).
+  // e.g. an O piece filling columns 4 and 5 -> 5.0
+  centerX() {
+    const m = this.matrix();
+    let min = Infinity, max = -Infinity;
+    m.forEach((row) => row.forEach((v, c) => { if (v) { min = Math.min(min, c); max = Math.max(max, c); } }));
+    return this.piece.x + (min + max + 1) / 2;
+  }
+
+  // Slide the piece toward column position `col` (mouse control), stopping at walls/blocks.
+  // Moves only when the target is at least half a cell away, so it doesn't jitter.
+  moveToward(col) {
+    if (!this.canAct()) return 0;
+    let moved = 0;
+    while (col - this.centerX() >= 0.5 && this.moveRight()) moved++;
+    while (this.centerX() - col > 0.5 && this.moveLeft()) moved--;
+    return moved;
+  }
+
   // dir = +1 clockwise, -1 counter-clockwise
   rotate(dir) {
     if (!this.canAct()) return false;
