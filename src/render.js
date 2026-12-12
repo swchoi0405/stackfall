@@ -115,18 +115,35 @@ export function drawGarbageMeter(ctx, lines, cell) {
   for (let i = 1; i < Math.min(lines, ROWS); i++) ctx.fillRect(0, bottom - i * cell - 0.5, w, 1);
 }
 
-// Versus: the friend's board, small. rows = visible rows of cell ids (or null: nobody there yet).
+// Versus: the friend's board. rows = visible rows of cell ids (or null: nobody there yet).
+// Small (phone top row): flat squares. Big (next to my board on a laptop): same look as my board.
 export function drawOpponent(ctx, rows, w, h) {
   ctx.clearRect(0, 0, w, h);
-  if (!rows) return;
   const size = Math.min(w / COLS, h / ROWS);
   const ox = (w - size * COLS) / 2;
+  const big = size >= 12;
+  if (big) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 1; x < COLS; x++) {
+      ctx.beginPath(); ctx.moveTo(ox + x * size + 0.5, 0); ctx.lineTo(ox + x * size + 0.5, ROWS * size); ctx.stroke();
+    }
+    for (let y = 1; y < ROWS; y++) {
+      ctx.beginPath(); ctx.moveTo(ox, y * size + 0.5); ctx.lineTo(ox + COLS * size, y * size + 0.5); ctx.stroke();
+    }
+  }
+  if (!rows) return;
   for (let r = 0; r < rows.length && r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const id = rows[r][c];
       if (!id) continue;
-      ctx.fillStyle = COLORS[ID_TYPE[id]] ?? GARBAGE_COLOR;
-      ctx.fillRect(ox + c * size, r * size, Math.ceil(size), Math.ceil(size));
+      const color = COLORS[ID_TYPE[id]] ?? GARBAGE_COLOR;
+      if (big) {
+        drawCell(ctx, ox + c * size, r * size, size, color);
+      } else {
+        ctx.fillStyle = color;
+        ctx.fillRect(ox + c * size, r * size, Math.ceil(size), Math.ceil(size));
+      }
     }
   }
 }
