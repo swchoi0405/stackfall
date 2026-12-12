@@ -25,10 +25,15 @@ function drawCell(ctx, x, y, size, color) {
   ctx.fillRect(x + pad, y + size - pad - size * 0.12, size - pad * 2, size * 0.12);
 }
 
+// Ghost (landing preview) opacity, 0..1. Set from the control settings.
+let ghostAlpha = 0.45;
+export function setGhostAlpha(a) { ghostAlpha = Math.min(1, Math.max(0, a)); }
+
 function drawGhostCell(ctx, x, y, size, color) {
+  if (ghostAlpha <= 0) return;
   const pad = Math.max(1, size * 0.08);
   ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = ghostAlpha;
   ctx.lineWidth = Math.max(1, size * 0.06);
   ctx.strokeRect(x + pad, y + pad, size - pad * 2, size - pad * 2);
   ctx.globalAlpha = 1;

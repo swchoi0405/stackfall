@@ -1,13 +1,14 @@
 // Stackfall entry point: wires game logic, drawing and input together.
 import { COLS, ROWS } from './board.js';
 import { Game } from './game.js';
-import { fitCanvas, drawBoard, drawMini, drawGarbageMeter, drawOpponent } from './render.js';
+import { fitCanvas, drawBoard, drawMini, drawGarbageMeter, drawOpponent, setGhostAlpha } from './render.js';
 import { setupInput, setupGestures, setupMouse } from './input.js';
 import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
 import { setupRankUI } from './rank-ui.js';
 import { setupVersus } from './versus-ui.js';
 import { actionText } from './scoring.js';
+import { setupSettingsUI, keysText } from './settings.js';
 
 const BEST_KEY = 'stackfall-best';
 
@@ -167,7 +168,7 @@ function toggleSound() {
 }
 soundBtn.addEventListener('click', toggleSound);
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input, textarea')) toggleSound();
+  if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input, textarea') && !keyBound('KeyM')) toggleSound();
 });
 showSoundState();
 // Tapping the HOLD box holds the current piece.
@@ -187,11 +188,39 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'playing' && !game.paused) togglePause(); // (does nothing in versus)
 });
 
+// ---------- Control settings (DAS/ARR, soft drop speed, keys, 180°, ghost) ----------
+const isTouch = document.documentElement.classList.contains('touch');
+let refit = () => {};
+const settings = setupSettingsUI({
+  root: $('settings'),
+  openButtons: [$('settings-btn')],
+  isTouch,
+  onOpen: () => { if (state === 'playing' && !game.paused) togglePause(); },
+  onChange: (s) => {
+    setGhostAlpha(s.ghost / 100);
+    const had180 = document.body.classList.contains('btn-180');
+    document.body.classList.toggle('btn-180', s.button180);
+    if (had180 !== s.button180) refit();
+    showKeyHelp(s);
+  },
+});
+function keyBound(code) {
+  return Object.values(settings.get().keys).some((list) => list.includes(code));
+}
+function keyHelp(s) {
+  const k = (a) => keysText(s, a);
+  return `${k('left')} ${k('right')} 이동 · ${k('down')} 천천히 내리기 · ${k('hardDrop')} 바로 내리기 · ` +
+    `${k('rotateCW')} 회전 · ${k('rotateCCW')} 반대 회전 · ${k('rotate180')} 180° 회전 · ${k('hold')} 홀드 · ${k('pause')} 일시정지 · M 소리`;
+}
+function showKeyHelp(s) {
+  $('help-keys').textContent = keyHelp(s);
+}
+
 const input = setupInput(game, $('controls'), {
   pause: togglePause,
   primary,
   isPlaying: () => state === 'playing' && !game.paused,
-});
+}, () => settings.get());
 
 // Only touch the page when a number actually changed (like checking a flag
 // before redrawing an LCD on Arduino, instead of rewriting it every loop).
@@ -259,8 +288,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-const isTouch = document.documentElement.classList.contains('touch');
-const refit = setupFitBoard();
+refit = setupFitBoard();
 
 // ---------- Control mode on phones: 'buttons' or 'gesture' ----------
 const MODE_KEY = 'stackfall-control';
@@ -290,7 +318,8 @@ setupGestures(game, boardCanvas, {
 
 setupMouse(game, boardCanvas, { isPlaying: () => state === 'playing' && !game.paused });
 
-const HOW_TO = isTouch ? '' : '\n\n← → 이동 · ↑ 회전 · Space 바로 내리기\nC 홀드 · P 일시정지\n마우스: 보드 위에서 움직여 이동 · 클릭 회전\n휠 ↓ 천천히 · 휠 ↑ 홀드 · 휠 클릭 바로 내리기';
+const s0 = settings.get();
+const HOW_TO = isTouch ? '' : `\n\n${keysText(s0, 'left')} ${keysText(s0, 'right')} 이동 · ${keysText(s0, 'rotateCW')} 회전 · ${keysText(s0, 'hardDrop')} 바로 내리기\n${keysText(s0, 'hold')} 홀드 · ${keysText(s0, 'pause')} 일시정지` + '\n마우스: 보드 위에서 움직여 이동 · 클릭 회전\n휠 ↓ 천천히 · 휠 ↑ 홀드 · 휠 클릭 바로 내리기';
 showStart();
 versus.openInvite(); // ?room=CODE in the address
 requestAnimationFrame(frame);
