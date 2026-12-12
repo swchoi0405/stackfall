@@ -100,8 +100,13 @@ const toYDown = (table) =>
 const KICKS_JLSTZ = toYDown(KICKS_JLSTZ_UP);
 const KICKS_I = toYDown(KICKS_I_UP);
 
+// 180° turns: a short list of our own (y-down: negative dy = up).
+// Try in place, then one row up, then one column either side, then diagonally up.
+const KICKS_180 = [[0, 0], [0, -1], [1, 0], [-1, 0], [1, -1], [-1, -1]];
+
 export function getKicks(type, from, to) {
   if (type === 'O') return [[0, 0]];
+  if ((to - from + 4) % 4 === 2) return KICKS_180;
   const table = type === 'I' ? KICKS_I : KICKS_JLSTZ;
   return table[`${from}>${to}`];
 }
