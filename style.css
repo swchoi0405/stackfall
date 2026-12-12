@@ -411,6 +411,14 @@ body.versus .opp-panel { display: flex; flex-direction: column; gap: 6px; }
   html.touch body.versus #opp-board { width: auto; height: min(96px, 26dvh); }
   html.touch body.versus .opp-info { flex: 1; justify-content: center; }
 }
+/* Short and narrow (Flip cover screen): the box is only 96px wide, so show the numbers without labels. */
+@media (max-height: 520px) and (max-width: 480px) {
+  html.touch body.versus .opp-info { overflow: hidden; }
+  html.touch body.versus .opp-info span { display: none; }
+  html.touch body.versus .opp-info div { justify-content: flex-end; }
+  html.touch body.versus .opp-info h2 { font-size: 0.65rem; text-align: right; }
+  html.touch body.versus .opp-info strong { font-size: 0.68rem; }
+}
 .opp-info strong { white-space: nowrap; }
 /* Versus screens stay short: control mode and install tips are on the normal start screen. */
 body.versus .mode-switch, body.versus .install-hint, body.versus .settings-open { display: none; }

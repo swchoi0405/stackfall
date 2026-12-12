@@ -4,8 +4,11 @@ import { Room, versusEnabled, cleanCode, validCode, encodeBoard, decodeBoard, se
 import { cleanName } from './leaderboard.js';
 import { HIDDEN } from './board.js';
 import { SHAPES, TYPE_ID } from './pieces.js';
+import { VERSION, latestVersion } from './version.js';
 
 const NAME_KEY = 'stackfall-name'; // same nickname as the leaderboard
+const RELOADED_KEY = 'stackfall-reloaded-for'; // sessionStorage: version we already reloaded for
+const RESUME_KEY = 'stackfall-versus-resume'; // sessionStorage: reopen the lobby after that reload
 const SEND_GAP_MS = 150; // send my board at most this often
 const HEARTBEAT_MS = 2000; // ... and at least this often while playing
 const LOST_AFTER_MS = 15000; // no news from the opponent for this long = disconnected
@@ -106,6 +109,24 @@ export function setupVersus(app) {
     return name;
   }
 
+  // A page left open since before an update would play by the old rules against a friend
+  // who has the new ones (like two Arduinos with different firmware on one bus).
+  // So before entering versus: if a newer version is live, reload into it and reopen the lobby.
+  let reloading = false;
+  async function reloadIfStale() {
+    const latest = await latestVersion();
+    if (reloading) return true;
+    if (!latest || latest === VERSION || view !== 'lobby') return false;
+    try {
+      if (sessionStorage.getItem(RELOADED_KEY) === latest) return false; // tried already: no reload loop
+      sessionStorage.setItem(RELOADED_KEY, latest);
+      sessionStorage.setItem(RESUME_KEY, cleanCode(codeInput.value) || '-');
+    } catch { return false; }
+    reloading = true;
+    location.reload();
+    return true;
+  }
+
   async function enter(make) {
     if (busy) return;
     const name = readName();
@@ -113,6 +134,7 @@ export function setupVersus(app) {
     busy = true;
     status.textContent = '연결 중…';
     try {
+      if (await reloadIfStale()) return;
       const r = await make(name);
       if (view !== 'lobby') { r.leave(); return; } // went back while connecting
       room = r;
@@ -299,8 +321,16 @@ export function setupVersus(app) {
   // Opened from an invite link: go straight to the lobby with the code filled in.
   // (One tap on "참가" is still needed: phones only allow sound after a tap.)
   function openInvite() {
+    let resumed = null;
+    try { resumed = sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch { /* private mode */ }
     const code = cleanCode(new URLSearchParams(location.search).get('room'));
-    if (!validCode(code)) return;
+    if (!validCode(code)) {
+      if (resumed === null) return;
+      // Back from the automatic reload into a newer version: continue where the player was.
+      showLobby('새 버전으로 업데이트했어요. 다시 눌러 주세요.');
+      if (validCode(resumed)) codeInput.value = resumed;
+      return;
+    }
     const clean = new URL(location.href);
     clean.searchParams.delete('room');
     history.replaceState(null, '', clean); // a reload should not join again
@@ -309,7 +339,7 @@ export function setupVersus(app) {
   }
 
   openBtn.hidden = false;
-  openBtn.addEventListener('click', () => { sound.unlock?.(); showLobby(); });
+  openBtn.addEventListener('click', () => { sound.unlock?.(); showLobby(); reloadIfStale(); });
   $('vs-create').addEventListener('click', () => enter(async (name) => {
     const r = await Room.create(name);
     round = 1;
