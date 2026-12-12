@@ -7,6 +7,7 @@ import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
 import { setupRankUI } from './rank-ui.js';
 import { setupVersus } from './versus-ui.js';
+import { versusEnabled } from './versus-net.js';
 import { actionText } from './scoring.js';
 import { setupSettingsUI, keysText } from './settings.js';
 
@@ -80,10 +81,11 @@ function showOverlay(title, text, button) {
 const rank = setupRankUI();
 
 // ---------- Versus (1:1 with a friend) ----------
+const versusOn = versusEnabled(); // start screen then offers two modes: 혼자 하기 / 친구와 대전
 const START_TEXT = () => `가로줄을 채우면 사라져요.${HOW_TO}`;
 function showStart() {
   state = 'start';
-  showOverlay('Stackfall', START_TEXT(), '시작');
+  showOverlay('Stackfall', START_TEXT(), versusOn ? '혼자 하기' : '시작');
   versus.setOpenVisible(true);
   rank.show();
 }
