@@ -117,7 +117,7 @@ export function drawGarbageMeter(ctx, lines, cell) {
 
 // Versus: the friend's board. rows = visible rows of cell ids (or null: nobody there yet).
 // Small (phone top row): flat squares. Big (next to my board on a laptop): same look as my board.
-export function drawOpponent(ctx, rows, w, h) {
+export function drawOpponent(ctx, rows, w, h, out = false) {
   ctx.clearRect(0, 0, w, h);
   const size = Math.min(w / COLS, h / ROWS);
   const ox = (w - size * COLS) / 2;
@@ -133,6 +133,7 @@ export function drawOpponent(ctx, rows, w, h) {
     }
   }
   if (!rows) return;
+  ctx.globalAlpha = out ? 0.3 : 1; // out of the round: faded
   for (let r = 0; r < rows.length && r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const id = rows[r][c];
@@ -146,4 +147,5 @@ export function drawOpponent(ctx, rows, w, h) {
       }
     }
   }
+  ctx.globalAlpha = 1;
 }

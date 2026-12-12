@@ -18,7 +18,7 @@ const boardCanvas = $('board');
 const holdCanvas = $('hold');
 const nextCanvas = $('next');
 const overlay = $('overlay');
-const oppCanvas = $('opp-board');
+const oppCanvases = [...document.querySelectorAll('.opp-board')]; // up to three friends
 const actionEl = $('action');
 
 const game = new Game();
@@ -48,8 +48,9 @@ function showAction(info) {
 let state = 'start'; // 'start' | 'playing' | 'over'
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 
-let boardCtx, holdCtx, nextCtx, oppCtx, cell;
-let holdSize, nextSize, oppSize;
+let boardCtx, holdCtx, nextCtx, cell;
+let holdSize, nextSize;
+let oppViews = []; // one { ctx, w, h } per opponent canvas (ctx null while hidden)
 
 function resize() {
   const r = boardCanvas.getBoundingClientRect();
@@ -61,13 +62,14 @@ function resize() {
   const n = nextCanvas.getBoundingClientRect();
   nextSize = { w: n.width, h: n.height };
   nextCtx = fitCanvas(nextCanvas, n.width, n.height);
-  const o = oppCanvas.getBoundingClientRect(); // 0 x 0 outside versus mode
-  oppSize = { w: o.width, h: o.height };
-  oppCtx = o.width > 0 ? fitCanvas(oppCanvas, o.width, o.height) : null;
+  oppViews = oppCanvases.map((canvas) => {
+    const o = canvas.getBoundingClientRect(); // 0 x 0 outside versus mode / unused seat
+    return { ctx: o.width > 0 ? fitCanvas(canvas, o.width, o.height) : null, w: o.width, h: o.height };
+  });
 }
 const sizeWatcher = new ResizeObserver(resize);
 sizeWatcher.observe(document.querySelector('.game'));
-sizeWatcher.observe(oppCanvas);
+oppCanvases.forEach((canvas) => sizeWatcher.observe(canvas));
 resize();
 
 function showOverlay(title, text, button) {
@@ -80,7 +82,7 @@ function showOverlay(title, text, button) {
 
 const rank = setupRankUI();
 
-// ---------- Versus (1:1 with a friend) ----------
+// ---------- Versus (2 to 4 friends) ----------
 const versusOn = versusEnabled(); // start screen then offers two modes: 혼자 하기 / 친구와 대전
 const START_TEXT = () => `가로줄을 채우면 사라져요.${HOW_TO}`;
 function showStart() {
@@ -285,7 +287,8 @@ function frame(now) {
   drawBoard(boardCtx, game, cell);
   if (versus.active()) {
     drawGarbageMeter(boardCtx, game.pendingGarbage(), cell);
-    if (oppCtx) drawOpponent(oppCtx, versus.opponentBoard(), oppSize.w, oppSize.h);
+    const opps = versus.opponents();
+    oppViews.forEach((v, i) => { if (v.ctx) drawOpponent(v.ctx, opps[i]?.rows ?? null, v.w, v.h, opps[i]?.out ?? false); });
   }
   drawSide();
   updateStats();

@@ -12,6 +12,12 @@ import { getAuth } from './leaderboard.js';
 
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1 (easy to mix up)
 export const CODE_LEN = 4;
+// Room fields that hold a player's uid: the host plus up to three guests.
+export const SEATS = ['host', 'guest', 'g2', 'g3'];
+export const MAX_PLAYERS = SEATS.length;
+// "board" of a player who is ready. Pages from before the 4-player update send '' here,
+// which is how a new page notices that somebody still plays by the old rules.
+export const READY_MARK = '2';
 const TIMEOUT_MS = 8000;
 // Versus speed: the pieces fall one level faster every 30 s of play time (level 20 after 9.5 min).
 export const SPEED_UP_EVERY_MS = 30000;
@@ -107,6 +113,9 @@ export class Room {
     this.closed = false;
     this.pending = null; // fields waiting to be written
     this.writing = false;
+    // true once the server refused the per-target attack field: its rules are still the
+    // 1:1 version. The room then keeps working as 1:1 with the plain "sent" counter.
+    this.legacy = false;
   }
 
   static async create(name, { tries = 6 } = {}) {
@@ -117,7 +126,7 @@ export class Room {
         await request('PUT', `rooms/${code}`, {
           host: auth.uid,
           createdAt: SERVER_TIME,
-          p: { [auth.uid]: { name, round: 1, phase: 'ready', sent: 0, board: '', t: SERVER_TIME } },
+          p: { [auth.uid]: { name, round: 1, phase: 'ready', sent: 0, board: READY_MARK, t: SERVER_TIME } },
         });
         return new Room(code, auth.uid);
       } catch (e) {
@@ -127,39 +136,44 @@ export class Room {
     throw new Error('no free room code');
   }
 
-  // Returns a Room, or throws Error with .reason = 'missing' | 'full'.
+  // Returns a Room, or throws Error with .reason = 'missing' | 'full' | 'own'.
   static async join(code, name) {
     const auth = await getAuth();
     const data = await request('GET', `rooms/${code}`);
     const fail = (reason) => Object.assign(new Error(reason), { reason });
     if (!data || !data.host) throw fail('missing');
     if (data.host === auth.uid) throw fail('own'); // my own room, opened twice on this device
-    if (data.guest && data.guest !== auth.uid) throw fail('full');
-    // Join the round the host is waiting for (the next one if the host just finished a game).
+    // Join the round the host is waiting for (the next one if a game is running or just ended).
     const hostState = data.p?.[data.host];
     const round = Math.max(1, (hostState?.round ?? 1) + (hostState && hostState.phase !== 'ready' ? 1 : 0));
-    try {
-      await request('PATCH', `rooms/${code}`, {
-        guest: auth.uid,
-        [`p/${auth.uid}`]: { name, round, phase: 'ready', sent: 0, board: '', t: SERVER_TIME },
-      });
-    } catch (e) {
-      if (e.status === 401 || e.status === 403) throw fail('full'); // someone else got the seat first
-      throw e;
+    const me = { name, round, phase: 'ready', sent: 0, board: READY_MARK, t: SERVER_TIME };
+    const mine = SEATS.find((s) => data[s] === auth.uid); // still seated from an earlier visit
+    const free = mine ? [mine] : SEATS.slice(1).filter((s) => !data[s]);
+    for (const seat of free) {
+      try {
+        await request('PATCH', `rooms/${code}`, mine ? { [`p/${auth.uid}`]: me } : { [seat]: auth.uid, [`p/${auth.uid}`]: me });
+        return Object.assign(new Room(code, auth.uid), { round });
+      } catch (e) {
+        if (e.status !== 401 && e.status !== 403) throw e; // someone else got that seat first: try the next
+      }
     }
-    return Object.assign(new Room(code, auth.uid), { round });
+    throw fail('full');
   }
 
   get isHost() { return this.data?.host === this.uid; }
   get me() { return this.data?.p?.[this.uid] ?? null; }
-  get opponentId() {
-    if (!this.data) return null;
-    return this.data.host === this.uid ? this.data.guest ?? null : this.data.host;
+  get mySeat() { return SEATS.find((s) => this.data?.[s] === this.uid) ?? null; }
+  // Taken seats in seat order: [{ seat, id }]
+  seats() {
+    return this.data ? SEATS.filter((s) => this.data[s]).map((seat) => ({ seat, id: this.data[seat] })) : [];
   }
-  get opponent() {
-    const id = this.opponentId;
-    return id ? this.data?.p?.[id] ?? null : null;
+  // The other players that have written their state: [{ seat, id, s }]
+  others() {
+    return this.seats()
+      .filter(({ id }) => id !== this.uid && this.data.p?.[id])
+      .map(({ seat, id }) => ({ seat, id, s: this.data.p[id] }));
   }
+  get hostState() { return this.data?.p?.[this.data.host] ?? null; }
 
   async listen() {
     if (this.closed) return;
@@ -200,13 +214,15 @@ export class Room {
   async flush() {
     if (this.writing || !this.pending || this.closed) return;
     const fields = { ...this.pending, t: SERVER_TIME };
+    if (this.legacy && fields.atk) delete fields.atk;
     this.pending = null;
     this.writing = true;
     try {
       await request('PATCH', `rooms/${this.code}/p/${this.uid}`, fields);
-    } catch {
+    } catch (e) {
+      if ((e?.status === 401 || e?.status === 403) && fields.atk) this.legacy = true;
       // keep going: the next write carries the newest state anyway
-      if (!this.pending) this.pending = Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 't'));
+      this.pending = { ...Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 't')), ...this.pending };
       await new Promise((r) => setTimeout(r, 1000));
     } finally {
       this.writing = false;
@@ -225,14 +241,15 @@ export class Room {
       if (this.data?.host === this.uid) {
         await request('DELETE', `rooms/${this.code}`, undefined, opts);
       } else {
+        const seat = this.mySeat;
         await request('DELETE', `rooms/${this.code}/p/${this.uid}`, undefined, opts);
-        await request('DELETE', `rooms/${this.code}/guest`, undefined, opts);
+        if (seat) await request('DELETE', `rooms/${this.code}/${seat}`, undefined, opts);
       }
     } catch { /* the room is cleaned up / reused later anyway */ }
   }
 }
 
-// Same pieces for both players: a small seeded random generator (mulberry32).
+// Same pieces for every player: a small seeded random generator (mulberry32).
 export function seededRng(text) {
   let h = 1779033703;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353), h = (h << 13) | (h >>> 19);

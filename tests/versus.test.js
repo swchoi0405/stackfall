@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS, clockText, SPEED_UP_EVERY_MS } from '../src/versus-net.js';
+import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS, clockText, SPEED_UP_EVERY_MS, Room, SEATS, MAX_PLAYERS, READY_MARK } from '../src/versus-net.js';
 import { Game } from '../src/game.js';
 
 test('room codes: 4 easy-to-read characters', () => {
@@ -88,4 +88,28 @@ test('clockText shows m:ss', () => {
   assert.equal(clockText(0), '0:00');
   assert.equal(clockText(83456), '1:23');
   assert.equal(clockText(600000), '10:00');
+});
+
+test('a room has four seats; others() lists the seated players that are present', () => {
+  assert.equal(MAX_PLAYERS, 4);
+  assert.deepEqual(SEATS, ['host', 'guest', 'g2', 'g3']);
+  const room = new Room('ABCD', 'carol');
+  assert.deepEqual(room.seats(), []);
+  assert.deepEqual(room.others(), []);
+  const state = (name) => ({ name, round: 1, phase: 'ready', board: READY_MARK });
+  room.data = {
+    host: 'alice', guest: 'bob', g2: 'carol', g3: 'dave',
+    p: { alice: state('a'), carol: state('c'), dave: state('d') }, // bob has a seat but wrote nothing yet
+  };
+  assert.equal(room.isHost, false);
+  assert.equal(room.mySeat, 'g2');
+  assert.deepEqual(room.seats().map((x) => x.seat), ['host', 'guest', 'g2', 'g3']);
+  assert.deepEqual(room.others().map((o) => [o.seat, o.id, o.s.name]), [['host', 'alice', 'a'], ['g3', 'dave', 'd']]);
+  assert.equal(room.hostState.name, 'a');
+  assert.equal(room.me.name, 'c');
+});
+
+test('the ready mark fits the board rule on the server (digits only) and is not a board', () => {
+  assert.match(READY_MARK, /^[0-9]{1,9}$/);
+  assert.deepEqual(decodeBoard(READY_MARK), []);
 });
