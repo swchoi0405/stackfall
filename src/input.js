@@ -3,29 +3,22 @@
 // behaves exactly like holding a key (auto-repeat for left/right/down).
 import { COLS } from './board.js';
 
-const DAS_MS = 160; // delay before a held left/right starts repeating
-const ARR_MS = 45; // repeat interval while held
-const SOFT_MS = 40; // soft drop repeat interval
+// Timing comes from the control settings (src/settings.js); these are only the fallbacks.
+// das: delay before a held left/right starts repeating, arr: repeat interval (0 = slide to the wall),
+// sdf: soft drop repeat interval (0 = straight to the floor). All in ms.
+const DEFAULT_TIMING = { das: 160, arr: 45, sdf: 40 };
+// getSettings() returns { das, arr, sdf, keys } and is read on every use, so changes apply at once.
+// keys = { action: [code, ...] } -> { code: action }; falls back to the default layout.
+function buildKeyMap(keys) {
+  if (!keys) return KEY_ACTION;
+  const map = {};
+  for (const [action, codes] of Object.entries(keys)) for (const c of codes) map[c] = action;
+  return map;
+}
 
-// Keyboard key -> action name
-const KEY_ACTION = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowDown: 'down',
-  ArrowUp: 'rotateCW',
-  KeyX: 'rotateCW',
-  KeyZ: 'rotateCCW',
-  Space: 'hardDrop',
-  KeyC: 'hold',
-  ShiftLeft: 'hold',
-  ShiftRight: 'hold',
-  KeyP: 'pause',
-  Escape: 'pause',
-  KeyR: 'primary',
-  Enter: 'primary',
-};
-
-export function setupInput(game, buttonsEl, actions) {
+export function setupInput(game, buttonsEl, actions, getSettings = () => DEFAULT_TIMING) {
+  let keyMapCache = null;
+  let keyMapFor = null;
   const held = new Set(); // actions currently held down
   let dir = 0; // -1 left, +1 right, 0 none
   let dasTimer = 0;
@@ -55,6 +48,7 @@ export function setupInput(game, buttonsEl, actions) {
       case 'down': game.softDrop(); softTimer = 0; break;
       case 'rotateCW': game.rotate(1); break;
       case 'rotateCCW': game.rotate(-1); break;
+      case 'rotate180': game.rotate(2); break;
       case 'hardDrop': game.hardDrop(); break;
       case 'hold': game.hold(); break;
       case 'pause': actions.pause(); break;
@@ -69,15 +63,20 @@ export function setupInput(game, buttonsEl, actions) {
   }
 
   // ---------- Keyboard ----------
+  const actionFor = (code) => {
+    const s = getSettings();
+    if (keyMapFor !== s.keys) { keyMapFor = s.keys; keyMapCache = buildKeyMap(s.keys); }
+    return keyMapCache[code];
+  };
   window.addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea')) return; // typing a nickname, not playing
-    const action = KEY_ACTION[e.code];
+    const action = actionFor(e.code);
     if (!action) return;
     e.preventDefault();
     if (!e.repeat) press(action);
   });
   window.addEventListener('keyup', (e) => {
-    const action = KEY_ACTION[e.code];
+    const action = actionFor(e.code);
     if (action) release(action);
   });
   window.addEventListener('blur', () => {
@@ -110,21 +109,30 @@ export function setupInput(game, buttonsEl, actions) {
   // Called every frame to repeat held moves.
   function update(dt) {
     if (!actions.isPlaying()) return;
+    const { das, arr, sdf } = { ...DEFAULT_TIMING, ...getSettings() };
     if (dir !== 0) {
       dasTimer += dt;
-      if (dasTimer >= DAS_MS) {
-        arrTimer += dt;
-        while (arrTimer >= ARR_MS) {
-          arrTimer -= ARR_MS;
-          if (!move(dir)) break;
+      if (dasTimer >= das) {
+        if (arr <= 0) {
+          while (move(dir)); // ARR 0: slide all the way to the wall
+        } else {
+          arrTimer += dt;
+          while (arrTimer >= arr) {
+            arrTimer -= arr;
+            if (!move(dir)) break;
+          }
         }
       }
     }
     if (held.has('down')) {
-      softTimer += dt;
-      while (softTimer >= SOFT_MS) {
-        softTimer -= SOFT_MS;
-        game.softDrop();
+      if (sdf <= 0) {
+        while (game.softDrop()); // straight to the floor (no lock, unlike hard drop)
+      } else {
+        softTimer += dt;
+        while (softTimer >= sdf) {
+          softTimer -= sdf;
+          game.softDrop();
+        }
       }
     }
   }

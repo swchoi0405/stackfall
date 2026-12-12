@@ -49,6 +49,7 @@
           <h2 id="overlay-title">Stackfall</h2>
           <p id="overlay-text"></p>
           <button id="overlay-btn" class="primary-btn">시작</button>
+          <button id="settings-btn" class="text-btn settings-open" type="button">⚙ 조작 설정</button>
           <div id="mode-switch" class="mode-switch" hidden>
             <span>조작 방식</span>
             <div class="segmented">
@@ -92,6 +93,7 @@
         <button data-action="rotateCCW" aria-label="왼쪽으로 회전">
           <svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
         </button>
+        <button data-action="rotate180" class="small-text" aria-label="180도 회전">180°</button>
         <button data-action="rotateCW" aria-label="오른쪽으로 회전">
           <svg viewBox="0 0 24 24"><path d="m15 4 5 5-5 5"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/></svg>
         </button>
@@ -107,9 +109,36 @@
       </div>
     </div>
 
-    <p class="help help-keys">← → 이동 · ↓ 천천히 내리기 · Space 바로 내리기 · ↑/X 회전 · Z 반대 회전 · C 홀드 · P 일시정지 · M 소리</p>
+    <p id="help-keys" class="help help-keys">← → 이동 · ↓ 천천히 내리기 · Space 바로 내리기 · ↑/X 회전 · Z 반대 회전 · A 180° 회전 · C 홀드 · P 일시정지 · M 소리</p>
     <p class="help help-keys">마우스: 보드 위에서 좌우로 움직이기 이동 · 왼쪽 클릭 회전 · 오른쪽 클릭 반대 회전 · 휠 ↓ 천천히 · 휠 ↑ 홀드 · 휠 클릭 바로 내리기</p>
   </main>
+
+  <!-- Control settings (opened from the start / pause / game over screen) -->
+  <div id="settings" class="settings" hidden>
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="settings-head">
+        <h2 id="settings-title">조작 설정</h2>
+        <button id="set-close" class="icon-btn" type="button" aria-label="닫기">✕</button>
+      </header>
+      <section>
+        <h3>이동 · 내리기 속도</h3>
+        <div id="set-sliders"></div>
+        <p class="set-note">◀ ▶ 키나 버튼을 누르고 있을 때 적용돼요. 숫자가 작을수록 빨라요.</p>
+      </section>
+      <section>
+        <h3>화면 버튼</h3>
+        <label class="set-check"><input id="set-180" type="checkbox" /> 180° 회전 버튼 보이기</label>
+      </section>
+      <section id="set-keys-wrap">
+        <h3>키 바꾸기</h3>
+        <p class="set-note">칸을 누른 뒤 원하는 키를 누르세요. ⌫(Backspace)는 지우기, Esc는 취소.</p>
+        <div id="set-keys" class="set-keys"></div>
+      </section>
+      <footer class="settings-foot">
+        <button id="set-reset" class="text-btn" type="button">기본값으로</button>
+      </footer>
+    </div>
+  </div>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
