@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS } from '../src/versus-net.js';
+import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS, clockText, SPEED_UP_EVERY_MS } from '../src/versus-net.js';
 import { Game } from '../src/game.js';
 
 test('room codes: 4 easy-to-read characters', () => {
@@ -36,4 +36,56 @@ test('both players get the same pieces from the same room + round', () => {
   const seqA = take(a);
   assert.equal(seqA, take(b));
   assert.notEqual(seqA, take(c));
+});
+
+test('versus speed: the level follows play time, one step every 30 s', () => {
+  const events = [];
+  const g = new Game(seededRng('ABCD:1'));
+  g.onEvent = (name, detail) => events.push([name, detail]);
+  g.speedUpEveryMs = SPEED_UP_EVERY_MS;
+  g.reset();
+  assert.equal(g.elapsed, 0);
+  g.update(16);
+  assert.equal(g.level, 1);
+  g.elapsed = SPEED_UP_EVERY_MS - 10;
+  g.update(16);
+  assert.equal(g.level, 2);
+  assert.deepEqual(events.find(([n]) => n === 'levelUp'), ['levelUp', 2]);
+  g.elapsed = 2.5 * 60 * 1000; // 2:30 -> 5 steps
+  g.update(16);
+  assert.equal(g.level, 6);
+  g.elapsed = 60 * 60 * 1000; // stops at the fastest gravity
+  g.update(16);
+  assert.equal(g.level, 20);
+});
+
+test('versus speed: lines do not change the level, pause stops the clock', () => {
+  const g = new Game(seededRng('ABCD:1'));
+  g.speedUpEveryMs = SPEED_UP_EVERY_MS;
+  g.reset();
+  for (let i = 0; i < 12; i++) {
+    const y = g.board.length - 1;
+    g.board[y] = g.board[y].map(() => 1); // a full bottom row, cleared by the next lock
+    g.hardDrop();
+  }
+  assert.ok(g.lines >= 12);
+  assert.equal(g.level, 1);
+  const before = g.elapsed;
+  g.paused = true;
+  g.update(5000);
+  assert.equal(g.elapsed, before);
+});
+
+test('solo keeps the old rule: time alone never raises the level', () => {
+  const g = new Game(seededRng('ABCD:1'));
+  g.elapsed = 10 * 60 * 1000;
+  g.update(16);
+  assert.equal(g.level, 1);
+  assert.equal(g.speedUpEveryMs, 0);
+});
+
+test('clockText shows m:ss', () => {
+  assert.equal(clockText(0), '0:00');
+  assert.equal(clockText(83456), '1:23');
+  assert.equal(clockText(600000), '10:00');
 });

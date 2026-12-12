@@ -7,7 +7,7 @@ import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
 import { setupRankUI } from './rank-ui.js';
 import { setupVersus } from './versus-ui.js';
-import { versusEnabled } from './versus-net.js';
+import { versusEnabled, SPEED_UP_EVERY_MS } from './versus-net.js';
 import { actionText } from './scoring.js';
 import { setupSettingsUI, keysText } from './settings.js';
 
@@ -102,6 +102,7 @@ const versus = setupVersus({
     sound.unlock();
     sound.resumeMusic();
     game.rng = rng;
+    game.speedUpEveryMs = SPEED_UP_EVERY_MS; // versus: faster with play time, not with lines
     game.reset();
     sound.startMusic(1);
     state = 'playing';
@@ -113,6 +114,7 @@ const versus = setupVersus({
   },
   backToSolo() {
     game.rng = Math.random;
+    game.speedUpEveryMs = 0; // solo: level goes up every 10 lines again
     game.reset();
     showStart();
   },
