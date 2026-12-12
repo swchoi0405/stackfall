@@ -1,6 +1,6 @@
 // Versus (1:1 with a friend): lobby, room sync, garbage exchange, win / lose, rematch.
 // main.js owns the game loop; this file tells it when a round starts and ends.
-import { Room, versusEnabled, cleanCode, validCode, encodeBoard, decodeBoard, seededRng } from './versus-net.js';
+import { Room, versusEnabled, cleanCode, validCode, encodeBoard, decodeBoard, seededRng, clockText } from './versus-net.js';
 import { cleanName } from './leaderboard.js';
 import { HIDDEN } from './board.js';
 import { SHAPES, TYPE_ID } from './pieces.js';
@@ -30,6 +30,7 @@ export function setupVersus(app) {
   const leaveBtn = $('vs-leave');
   const oppName = $('opp-name');
   const sentEl = $('vs-sent');
+  const timeEl = $('vs-time');
   const scoreEl = $('vs-score');
   nameInput.value = localStorage.getItem(NAME_KEY) || '';
 
@@ -89,6 +90,13 @@ export function setupVersus(app) {
     oppName.textContent = room?.opponent?.name ?? '상대';
     scoreEl.textContent = `${wins} : ${losses}`;
     sentEl.textContent = String(view === 'playing' || view === 'result' ? game.sent : 0);
+    showTime();
+  }
+
+  // Play time of this round as m:ss. Only touches the page when the second changes.
+  function showTime() {
+    const text = clockText(view === 'playing' || view === 'result' ? game.elapsed : 0);
+    if (timeEl.textContent !== text) timeEl.textContent = text;
   }
 
   function readName() {
@@ -331,6 +339,7 @@ export function setupVersus(app) {
     // Every frame while a round is running.
     update(now) {
       if (view !== 'playing' || !room) return;
+      showTime();
       if (now - oppSeenAt > LOST_AFTER_MS) { finish(true, '상대의 연결이 끊겼어요.'); return; }
       if (now - lastSendAt < SEND_GAP_MS) return;
       const board = boardText();

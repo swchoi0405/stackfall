@@ -461,3 +461,40 @@ html.touch body.btn-180 .controls [data-action=rotateCW]  { grid-column: 7 / spa
   html.touch body.btn-180 .controls [data-action=rotate180] { grid-column: 3 / span 2; }
   html.touch body.btn-180 .controls [data-action=rotateCW]  { grid-column: 5 / span 2; }
 }
+
+/* Laptop / desktop versus: the friend's board stands next to mine at the same size.
+   Columns: HOLD | my board | NEXT | friend's board. */
+@media (min-width: 900px) and (min-height: 521px) {
+  body.versus {
+    /* two boards side by side must fit the window width */
+    --board-h: min(76vh, calc(100vw - 2 * var(--side-w) - 72px), 680px);
+  }
+  body.versus .topbar { width: calc(var(--board-h) + 2 * var(--side-w) + 28px); }
+  body.versus .game {
+    display: grid;
+    grid-template-columns: var(--side-w) auto var(--side-w) auto;
+    grid-template-areas: 'hold board next opp';
+    align-items: start;
+  }
+  body.versus .game > .side:first-child { display: contents; } /* its boxes join the grid */
+  body.versus .hold-panel { grid-area: hold; }
+  body.versus .board-wrap { grid-area: board; }
+  body.versus .game > .side:last-child { grid-area: next; }
+  body.versus .opp-panel {
+    grid-area: opp;
+    height: var(--board-h);
+    padding: 0; gap: 0;
+    border: 2px solid var(--line); border-radius: 6px; overflow: hidden;
+    background: #0a0b0e;
+  }
+  body.versus .opp-info {
+    order: -1; flex-direction: row; align-items: baseline; gap: 12px;
+    height: 34px; padding: 8px 10px 0; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  body.versus .opp-info h2 { flex: 1; font-size: 0.85rem; }
+  body.versus .opp-info div { gap: 6px; }
+  body.versus #opp-board {
+    width: auto; height: calc(var(--board-h) - 38px);
+    border: 0; border-radius: 0; align-self: center;
+  }
+}

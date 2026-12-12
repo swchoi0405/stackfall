@@ -10,6 +10,7 @@ const LINES_PER_LEVEL = 10;
 const LOCK_DELAY_MS = 500;
 const MAX_LOCK_RESETS = 15;
 const NEXT_COUNT = 3;
+const MAX_LEVEL_BY_TIME = 20; // gravityMs() stops getting faster here
 
 // Time (ms) for a piece to fall one row at a given level.
 export function gravityMs(level) {
@@ -25,6 +26,9 @@ export class Game {
     // 'action' (clear info: spin / b2b / combo, for the text popup), 'attack' (lines sent),
     // 'garbage' (rows that rose).
     this.onEvent = () => {};
+    // Versus: when > 0 the level (fall speed) goes up by 1 every this many ms of play time,
+    // instead of every 10 lines. Both players then speed up at the same moment.
+    this.speedUpEveryMs = 0;
     this.reset();
   }
 
@@ -35,6 +39,7 @@ export class Game {
     this.score = 0;
     this.lines = 0;
     this.level = 1;
+    this.elapsed = 0; // ms of play time this game (stops while paused or over)
     this.holdType = null;
     this.holdUsed = false;
     this.over = false;
@@ -288,7 +293,7 @@ export class Game {
       this.sent += attack;
       this.score += info.points;
       this.lines += cleared;
-      const level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
+      const level = this.speedUpEveryMs > 0 ? this.level : 1 + Math.floor(this.lines / LINES_PER_LEVEL);
       this.onEvent('clear', cleared);
       this.onEvent('action', info);
       if (attack > 0) this.onEvent('attack', attack);
@@ -311,6 +316,11 @@ export class Game {
   // Advance time by dt milliseconds.
   update(dt) {
     if (!this.canAct()) return;
+    this.elapsed += dt;
+    if (this.speedUpEveryMs > 0) {
+      const level = Math.min(MAX_LEVEL_BY_TIME, 1 + Math.floor(this.elapsed / this.speedUpEveryMs));
+      if (level > this.level) { this.level = level; this.onEvent('levelUp', level); }
+    }
     if (this.onGround()) {
       this.lockTimer += dt;
       if (this.lockTimer >= LOCK_DELAY_MS) this.lock();

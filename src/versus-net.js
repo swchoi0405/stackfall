@@ -13,6 +13,14 @@ import { getAuth } from './leaderboard.js';
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1 (easy to mix up)
 export const CODE_LEN = 4;
 const TIMEOUT_MS = 8000;
+// Versus speed: the pieces fall one level faster every 30 s of play time (level 20 after 9.5 min).
+export const SPEED_UP_EVERY_MS = 30000;
+
+// 83456 ms -> "1:23"
+export function clockText(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
 
 export function versusEnabled() {
   return Boolean(FIREBASE.apiKey && FIREBASE.databaseURL);
