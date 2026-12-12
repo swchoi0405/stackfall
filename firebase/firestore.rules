@@ -15,6 +15,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Same check as plausibleScore() in src/leaderboard.js.
+    // 1700 = most points one line can give (back-to-back T-spin single + combo bonus).
     // Level must match the line count (a new level every 10 lines), and the
     // score cannot exceed what that many lines + drop bonuses can give.
     function validScore(d) {
@@ -24,7 +25,7 @@ service cloud.firestore {
         && d.score is int && d.lines is int && d.level is int
         && d.lines >= 0 && d.lines <= 100000
         && d.level >= 1 && d.lines >= (d.level - 1) * 10 && d.lines < d.level * 10
-        && d.score > 0 && d.score <= d.lines * (200 * d.level + 170) + 4000
+        && d.score > 0 && d.score <= d.lines * (1700 * d.level + 170) + 4000
         // createdAt must be the server's clock (client sends REQUEST_TIME transform)
         && d.createdAt == request.time;
     }

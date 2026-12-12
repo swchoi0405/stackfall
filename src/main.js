@@ -1,11 +1,14 @@
 // Stackfall entry point: wires game logic, drawing and input together.
 import { COLS, ROWS } from './board.js';
 import { Game } from './game.js';
-import { fitCanvas, drawBoard, drawMini, setGhostAlpha } from './render.js';
+import { fitCanvas, drawBoard, drawMini, drawGarbageMeter, drawOpponent, setGhostAlpha } from './render.js';
 import { setupInput, setupGestures, setupMouse } from './input.js';
 import { Sound } from './audio.js';
 import { setupFitBoard } from './layout.js';
 import { setupRankUI } from './rank-ui.js';
+import { setupVersus } from './versus-ui.js';
+import { versusEnabled } from './versus-net.js';
+import { actionText } from './scoring.js';
 import { setupSettingsUI, keysText } from './settings.js';
 
 const BEST_KEY = 'stackfall-best';
@@ -15,16 +18,38 @@ const boardCanvas = $('board');
 const holdCanvas = $('hold');
 const nextCanvas = $('next');
 const overlay = $('overlay');
+const oppCanvas = $('opp-board');
+const actionEl = $('action');
 
 const game = new Game();
 const sound = new Sound();
 window.__sound = sound; // for debugging in the browser console
-game.onEvent = (name, detail) => sound.play(name, detail);
+window.__game = game;
+game.onEvent = (name, detail) => {
+  sound.play(name, detail);
+  if (name === 'action') showAction(detail);
+  if (name === 'garbage') navigator.vibrate?.(30);
+};
+
+// Short text over the board for special clears: "T-SPIN DOUBLE", "B2B", "3 COMBO", ...
+let actionTimer = null;
+function showAction(info) {
+  const parts = actionText(info, info.type);
+  if (parts.length === 0) return;
+  if (info.spin || info.b2b) sound.play('spin');
+  if (info.points > 0) parts.push(`+${info.points.toLocaleString()}`);
+  actionEl.textContent = parts.join('\n');
+  actionEl.classList.remove('show');
+  void actionEl.offsetWidth; // restart the CSS animation
+  actionEl.classList.add('show');
+  clearTimeout(actionTimer);
+  actionTimer = setTimeout(() => actionEl.classList.remove('show'), 1400);
+}
 let state = 'start'; // 'start' | 'playing' | 'over'
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 
-let boardCtx, holdCtx, nextCtx, cell;
-let holdSize, nextSize;
+let boardCtx, holdCtx, nextCtx, oppCtx, cell;
+let holdSize, nextSize, oppSize;
 
 function resize() {
   const r = boardCanvas.getBoundingClientRect();
@@ -36,21 +61,66 @@ function resize() {
   const n = nextCanvas.getBoundingClientRect();
   nextSize = { w: n.width, h: n.height };
   nextCtx = fitCanvas(nextCanvas, n.width, n.height);
+  const o = oppCanvas.getBoundingClientRect(); // 0 x 0 outside versus mode
+  oppSize = { w: o.width, h: o.height };
+  oppCtx = o.width > 0 ? fitCanvas(oppCanvas, o.width, o.height) : null;
 }
-new ResizeObserver(resize).observe(document.querySelector('.game'));
+const sizeWatcher = new ResizeObserver(resize);
+sizeWatcher.observe(document.querySelector('.game'));
+sizeWatcher.observe(oppCanvas);
 resize();
 
 function showOverlay(title, text, button) {
   $('overlay-title').textContent = title;
   $('overlay-text').textContent = text;
-  $('overlay-btn').textContent = button;
+  $('overlay-btn').textContent = button || '';
+  $('overlay-btn').hidden = !button; // versus screens bring their own buttons
   overlay.classList.remove('hidden');
 }
 
 const rank = setupRankUI();
 
+// ---------- Versus (1:1 with a friend) ----------
+const versusOn = versusEnabled(); // start screen then offers two modes: 혼자 하기 / 친구와 대전
+const START_TEXT = () => `가로줄을 채우면 사라져요.${HOW_TO}`;
+function showStart() {
+  state = 'start';
+  showOverlay('Stackfall', START_TEXT(), versusOn ? '혼자 하기' : '시작');
+  versus.setOpenVisible(true);
+  rank.show();
+}
+const versus = setupVersus({
+  game,
+  sound,
+  showOverlay(title, text) {
+    rank.hide();
+    versus.setOpenVisible(false);
+    showOverlay(title, text, '');
+  },
+  // Both players get the same pieces (rng is seeded with the room code + round).
+  beginRound(rng) {
+    sound.unlock();
+    sound.resumeMusic();
+    game.rng = rng;
+    game.reset();
+    sound.startMusic(1);
+    state = 'playing';
+    overlay.classList.add('hidden');
+  },
+  endRound(won) {
+    if (state === 'playing') { game.over = true; if (won) sound.play('win'); else sound.stopMusic(); }
+    state = 'over';
+  },
+  backToSolo() {
+    game.rng = Math.random;
+    game.reset();
+    showStart();
+  },
+});
+
 function startGame() {
   rank.hide();
+  versus.setOpenVisible(false);
   sound.unlock(); // runs inside the tap, so iOS allows audio
   sound.resumeMusic();
   game.reset();
@@ -60,7 +130,7 @@ function startGame() {
 }
 
 function togglePause() {
-  if (state !== 'playing') return;
+  if (state !== 'playing' || versus.active()) return; // no pausing against a friend
   game.togglePause();
   if (game.paused) {
     sound.pauseMusic();
@@ -77,6 +147,7 @@ function togglePause() {
 const RESTART_GUARD_MS = 800;
 let overAt = 0;
 function primary() {
+  if (versus.active()) return; // versus screens use their own buttons
   if (state === 'playing' && game.paused) togglePause();
   else if (state === 'over' && performance.now() - overAt < RESTART_GUARD_MS) return;
   else if (state !== 'playing') startGame();
@@ -116,7 +187,7 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
 }
 holdPanel.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'playing' && !game.paused) togglePause();
+  if (document.hidden && state === 'playing' && !game.paused) togglePause(); // (does nothing in versus)
 });
 
 // ---------- Control settings (DAS/ARR, soft drop speed, keys, 180°, ghost) ----------
@@ -192,7 +263,10 @@ function frame(now) {
   if (state === 'playing') {
     input.update(dt);
     game.update(dt);
-    if (game.over) {
+    versus.update(now);
+    if (game.over && versus.active()) {
+      versus.onTopOut(); // -> endRound()
+    } else if (game.over) {
       state = 'over';
       overAt = performance.now();
       const isBest = game.score > best;
@@ -201,11 +275,16 @@ function frame(now) {
         localStorage.setItem(BEST_KEY, String(best));
       }
       showOverlay('게임 오버', `점수 ${game.score.toLocaleString()}${isBest ? '\n최고 기록!' : ''}`, '다시 시작');
+      versus.setOpenVisible(true);
       rank.show({ score: game.score, lines: game.lines, level: game.level });
     }
   }
 
   drawBoard(boardCtx, game, cell);
+  if (versus.active()) {
+    drawGarbageMeter(boardCtx, game.pendingGarbage(), cell);
+    if (oppCtx) drawOpponent(oppCtx, versus.opponentBoard(), oppSize.w, oppSize.h);
+  }
   drawSide();
   updateStats();
   requestAnimationFrame(frame);
@@ -243,8 +322,8 @@ setupMouse(game, boardCanvas, { isPlaying: () => state === 'playing' && !game.pa
 
 const s0 = settings.get();
 const HOW_TO = isTouch ? '' : `\n\n${keysText(s0, 'left')} ${keysText(s0, 'right')} 이동 · ${keysText(s0, 'rotateCW')} 회전 · ${keysText(s0, 'hardDrop')} 바로 내리기\n${keysText(s0, 'hold')} 홀드 · ${keysText(s0, 'pause')} 일시정지` + '\n마우스: 보드 위에서 움직여 이동 · 클릭 회전\n휠 ↓ 천천히 · 휠 ↑ 홀드 · 휠 클릭 바로 내리기';
-showOverlay('Stackfall', `가로줄을 채우면 사라져요.${HOW_TO}`, '시작');
-rank.show();
+showStart();
+versus.openInvite(); // ?room=CODE in the address
 requestAnimationFrame(frame);
 
 // ---------- Block zoom on phones ----------
@@ -253,7 +332,7 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 }
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
-let lastTouchEnd = 0;
+let lastTouchEnd = -1000; // (not 0: a tap right after the page opens must still work)
 document.addEventListener('touchend', (e) => {
   const now = performance.now();
   if (now - lastTouchEnd < 350) e.preventDefault(); // second tap of a double tap

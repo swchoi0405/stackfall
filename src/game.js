@@ -2,8 +2,10 @@
 // No DOM code here, so the logic can be tested with Node.
 import { COLS, HIDDEN, createBoard, collides, merge, clearLines } from './board.js';
 import { SHAPES, TYPE_ID, getKicks, createBag } from './pieces.js';
+import { scoreFor, attackFor } from './scoring.js';
 
-const LINE_SCORES = [0, 100, 300, 500, 800]; // x level
+export const GARBAGE_ID = 8; // gray rows sent by the opponent (versus)
+const GARBAGE_PER_LOCK = 8; // at most this many garbage rows rise per piece
 const LINES_PER_LEVEL = 10;
 const LOCK_DELAY_MS = 500;
 const MAX_LOCK_RESETS = 15;
@@ -19,7 +21,9 @@ export class Game {
   constructor(rng = Math.random) {
     this.rng = rng;
     // Called with (name, detail) for sounds/effects: 'move', 'rotate', 'hardDrop', 'hold',
-    // 'lock', 'clear' (lines), 'levelUp' (level), 'gameOver'.
+    // 'lock', 'clear' (lines), 'levelUp' (level), 'gameOver',
+    // 'action' (clear info: spin / b2b / combo, for the text popup), 'attack' (lines sent),
+    // 'garbage' (rows that rose).
     this.onEvent = () => {};
     this.reset();
   }
@@ -39,6 +43,11 @@ export class Game {
     this.lockTimer = 0;
     this.lockResets = 0;
     this.lastClear = 0;
+    this.combo = -1; // -1: last piece cleared nothing. 0: first clear. 1+: combo
+    this.b2b = false; // last line clear was a 4-line clear or a spin
+    this.lastRotate = null; // kick index of the last move if it was a rotation, else null
+    this.incoming = []; // versus: garbage waiting to rise, [{ lines, hole }]
+    this.sent = 0; // versus: garbage lines sent this game (after cancelling)
     this.spawn(this.takeNext());
   }
 
@@ -54,6 +63,7 @@ export class Game {
     this.fallTimer = 0;
     this.lockTimer = 0;
     this.lockResets = 0;
+    this.lastRotate = null;
     if (this.collidesAt(this.piece.x, this.piece.y, 0)) {
       this.over = true; // no room to spawn
       this.onEvent('gameOver');
@@ -87,6 +97,7 @@ export class Game {
     if (this.collidesAt(x + dx, y + dy, rot)) return false;
     this.piece.x += dx;
     this.piece.y += dy;
+    this.lastRotate = null; // the piece moved after rotating: not a spin any more
     return true;
   }
 
@@ -128,13 +139,16 @@ export class Game {
     if (!this.canAct()) return false;
     const from = this.piece.rot;
     const to = (from + dir + 4) % 4;
-    for (const [dx, dy] of getKicks(this.piece.type, from, to)) {
+    const kicks = getKicks(this.piece.type, from, to);
+    for (let k = 0; k < kicks.length; k++) {
+      const [dx, dy] = kicks[k];
       const nx = this.piece.x + dx;
       const ny = this.piece.y + dy;
       if (!this.collidesAt(nx, ny, to)) {
         this.piece.x = nx;
         this.piece.y = ny;
         this.piece.rot = to;
+        this.lastRotate = k;
         this.touchLock();
         this.onEvent('rotate');
         return true;
@@ -190,7 +204,60 @@ export class Game {
     return y;
   }
 
+  // Was the piece spun into place? Checked just before it locks.
+  // T piece: 3 of the 4 corners around its center are filled (walls count).
+  //   'T' if both corners on the pointy side are filled (or the last, biggest kick was used), else 'mini'.
+  // Other pieces (S, Z, J, L, I): it can't move left, right or up = stuck in place -> 'spin'.
+  // Only counts if the last thing the player did was a rotation.
+  detectSpin() {
+    if (this.lastRotate === null || this.piece.type === 'O') return null;
+    const { type, x, y, rot } = this.piece;
+    if (type === 'T') {
+      const filled = (c, r) => {
+        const bx = x + c, by = y + r;
+        return bx < 0 || bx >= COLS || by >= this.board.length || Boolean(this.board[by][bx]);
+      };
+      const corners = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([c, r]) => filled(c, r)); // TL, TR, BR, BL
+      if (corners.filter(Boolean).length < 3) return null;
+      const front = [[0, 1], [1, 2], [2, 3], [3, 0]][rot]; // the two corners the T points at
+      return (corners[front[0]] && corners[front[1]]) || this.lastRotate === 4 ? 'T' : 'mini';
+    }
+    const stuck = this.collidesAt(x - 1, y, rot) && this.collidesAt(x + 1, y, rot) && this.collidesAt(x, y - 1, rot);
+    return stuck ? 'spin' : null;
+  }
+
+  // Versus: the opponent sent `lines` garbage rows (one hole column per attack).
+  receiveGarbage(lines, rng = Math.random) {
+    if (lines > 0) this.incoming.push({ lines, hole: Math.floor(rng() * COLS) });
+  }
+
+  pendingGarbage() {
+    return this.incoming.reduce((n, g) => n + g.lines, 0);
+  }
+
+  // Push garbage rows up from the bottom. Returns false if the stack was pushed off the top.
+  riseGarbage() {
+    let budget = GARBAGE_PER_LOCK;
+    while (budget > 0 && this.incoming.length) {
+      const g = this.incoming[0];
+      const n = Math.min(g.lines, budget);
+      g.lines -= n;
+      budget -= n;
+      if (g.lines === 0) this.incoming.shift();
+      if (this.board.slice(0, n).some((row) => row.some(Boolean))) return false;
+      this.board.splice(0, n);
+      for (let i = 0; i < n; i++) {
+        const row = Array(COLS).fill(GARBAGE_ID);
+        row[g.hole] = 0;
+        this.board.push(row);
+      }
+      this.onEvent('garbage', n);
+    }
+    return true;
+  }
+
   lock() {
+    const spin = this.detectSpin();
     const rows = merge(this.board, this.matrix(), this.piece.x, this.piece.y, TYPE_ID[this.piece.type]);
     // Locked completely above the visible area -> game over
     if (rows.every((r) => r < HIDDEN)) {
@@ -201,14 +268,41 @@ export class Game {
     const cleared = clearLines(this.board);
     this.lastClear = cleared;
     if (cleared > 0) {
-      this.score += LINE_SCORES[cleared] * this.level;
+      const hard = cleared === 4 || spin !== null; // "difficult" clear: keeps back-to-back going
+      const b2b = hard && this.b2b;
+      this.b2b = hard;
+      this.combo++;
+      const perfect = this.board.every((row) => row.every((v) => !v));
+      const info = { lines: cleared, spin, b2b, combo: this.combo, perfect, type: this.piece.type };
+      info.points = scoreFor(info, this.level);
+      // Attack first cancels garbage that is waiting to rise, the rest goes to the opponent.
+      let attack = attackFor(info);
+      while (attack > 0 && this.incoming.length) {
+        const g = this.incoming[0];
+        const n = Math.min(g.lines, attack);
+        g.lines -= n;
+        attack -= n;
+        if (g.lines === 0) this.incoming.shift();
+      }
+      info.sent = attack;
+      this.sent += attack;
+      this.score += info.points;
       this.lines += cleared;
       const level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
       this.onEvent('clear', cleared);
+      this.onEvent('action', info);
+      if (attack > 0) this.onEvent('attack', attack);
       if (level > this.level) this.onEvent('levelUp', level);
       this.level = level;
     } else {
+      this.combo = -1;
+      if (spin) this.onEvent('action', { type: this.piece.type, lines: 0, spin, b2b: false, combo: -1, perfect: false, points: 0, sent: 0 });
       this.onEvent('lock');
+      if (!this.riseGarbage()) {
+        this.over = true;
+        this.onEvent('gameOver');
+        return;
+      }
     }
     this.holdUsed = false;
     this.spawn(this.takeNext());

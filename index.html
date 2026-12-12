@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Security: only load scripts/styles/images from this site; block inline scripts, plugins, and <base> tricks. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#111318" />
   <meta name="description" content="블록을 쌓아 가로줄을 지우는 퍼즐 게임" />
@@ -41,14 +41,41 @@
           <div><span>LINES</span><strong id="lines">0</strong></div>
           <div><span>BEST</span><strong id="best">0</strong></div>
         </section>
+        <!-- Versus: the friend's board (replaces the score box while in versus mode) -->
+        <section id="opp-panel" class="panel opp-panel">
+          <canvas id="opp-board"></canvas>
+          <div class="opp-info">
+            <h2 id="opp-name">상대</h2>
+            <div><span>승 : 패</span><strong id="vs-score">0 : 0</strong></div>
+            <div><span>공격</span><strong id="vs-sent">0</strong></div>
+          </div>
+        </section>
       </aside>
 
       <div class="board-wrap">
         <canvas id="board"></canvas>
+        <div id="action" class="action" aria-hidden="true"></div>
         <div id="overlay" class="overlay">
           <h2 id="overlay-title">Stackfall</h2>
           <p id="overlay-text"></p>
           <button id="overlay-btn" class="primary-btn">시작</button>
+          <button id="vs-open" class="text-btn" hidden>친구와 대전</button>
+          <section id="vs" class="vs" hidden>
+            <div id="vs-lobby" class="vs-lobby">
+              <input id="vs-name" maxlength="12" placeholder="닉네임" autocomplete="nickname" />
+              <button id="vs-create" class="primary-btn">방 만들기</button>
+              <span class="vs-or">또는</span>
+              <form id="vs-join" class="rank-form">
+                <input id="vs-code" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" />
+                <button type="submit" class="text-btn">참가</button>
+              </form>
+            </div>
+            <p id="vs-room" class="vs-room" hidden></p>
+            <button id="vs-share" class="primary-btn" hidden>초대 링크 보내기</button>
+            <p id="vs-status" class="rank-status"></p>
+            <button id="vs-rematch" class="primary-btn" hidden>재대결</button>
+            <button id="vs-leave" class="text-btn">나가기</button>
+          </section>
           <button id="settings-btn" class="text-btn settings-open" type="button">⚙ 조작 설정</button>
           <div id="mode-switch" class="mode-switch" hidden>
             <span>조작 방식</span>
