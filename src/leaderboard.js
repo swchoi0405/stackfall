@@ -43,13 +43,14 @@ export function cleanName(raw) {
 }
 
 // Same check as validScore() in firebase/firestore.rules: a new level every
-// 10 lines, and no more points than the lines (max 200 x level each) plus
+// 10 lines, and no more points than the lines (max 1700 x level each: a back-to-back
+// T-spin single with a full combo bonus, see MAX_POINTS_PER_LINE in scoring.js) plus
 // drop bonuses (at most ~66 per piece, ~2.5 pieces per line + a full board) allow.
 export function plausibleScore({ score, lines, level }) {
   return Number.isInteger(score) && Number.isInteger(lines) && Number.isInteger(level)
     && lines >= 0 && lines <= 100000
     && level >= 1 && lines >= (level - 1) * 10 && lines < level * 10
-    && score > 0 && score <= lines * (200 * level + 170) + 4000;
+    && score > 0 && score <= lines * (1700 * level + 170) + 4000;
 }
 
 // Firestore stores typed values: { stringValue }, { integerValue } (as a string), ...

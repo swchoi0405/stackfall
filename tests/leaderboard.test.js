@@ -22,7 +22,7 @@ test('score entry round-trips through Firestore fields (createdAt comes from the
 test('plausibleScore rejects impossible results', () => {
   assert.equal(plausibleScore({ score: 10_000_000, lines: 0, level: 1 }), false); // audit example
   assert.equal(plausibleScore({ score: 1200, lines: 12, level: 9 }), false);      // level does not match
-  assert.equal(plausibleScore({ score: 20_000, lines: 12, level: 2 }), false);
+  assert.equal(plausibleScore({ score: 50_000, lines: 12, level: 2 }), false);
   assert.equal(plausibleScore({ score: 1200, lines: 12, level: 2 }), true);
   assert.equal(plausibleScore({ score: 120, lines: 0, level: 1 }), true);
 });

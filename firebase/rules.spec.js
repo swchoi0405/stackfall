@@ -56,7 +56,7 @@ describe('allowed', () => {
 describe('rejected: forged or impossible scores', () => {
   const bad = {
     '10,000,000 points with 0 lines (audit example)': { score: 10_000_000, lines: 0, level: 1 },
-    'score too high for the lines played': { score: 20_000, lines: 12, level: 2 },
+    'score too high for the lines played': { score: 50_000, lines: 12, level: 2 },
     'level does not match lines (level 9 with 12 lines)': { level: 9 },
     'level too low for lines (level 1 with 12 lines)': { level: 1 },
     'empty name': { name: '' },

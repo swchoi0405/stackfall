@@ -15,6 +15,9 @@ src/main.js       진입점: 게임 루프, 화면 상태(시작/일시정지/�
 src/game.js       게임 규칙: 낙하, 고정, 줄 삭제, 점수, 레벨, 홀드 (DOM 없음)
 src/board.js      게임 보드 (grid), 충돌 판정, 줄 삭제
 src/pieces.js     블록 7종, 회전, wall kick, 7-bag 랜덤
+src/scoring.js    점수·공격(방해줄) 계산: 스핀, 콤보, back-to-back (DOM 없음)
+src/versus-net.js 대전 방: Firebase Realtime Database REST + 실시간 수신
+src/versus-ui.js  대전 화면: 방 만들기/참가, 방해줄 주고받기, 승패, 재대결
 src/render.js     canvas 그리기
 src/input.js      키보드 + 폰 버튼 조작
 tests/            게임 규칙 테스트 (Node 내장 test runner)
@@ -57,6 +60,10 @@ python3 -m http.server 8000
 | 홀드 | 블록 하나당 한 번만 교체할 수 있습니다 |
 | 회전 | SRS 방식 wall kick. 벽·바닥 옆에서도 회전이 되도록 위치를 조금 밀어 줍니다 |
 | 줄 삭제 점수 | 1줄 100 · 2줄 300 · 3줄 500 · 4줄 800 (× 현재 레벨) |
+| T-spin 점수 | 1줄 800 · 2줄 1200 · 3줄 1600, mini는 1줄 200 · 2줄 400 (× 레벨). 줄을 지워야 점수가 나요 |
+| 다른 블록 spin | S·Z·J·L·I를 돌려서 끼워 넣으면 1줄 200 · 2줄 400 · 3줄 600 (× 레벨) |
+| Back-to-back (B2B) | 4줄 또는 spin으로 연속해서 지우면 그 줄 삭제 점수 × 1.5 |
+| 콤보 | 블록마다 연속으로 줄을 지우면 +50 × 콤보 수 × 레벨 (콤보 10까지 증가) |
 | 내리기 점수 | 천천히 내리기 한 칸당 +1, 바로 내리기 한 칸당 +2 |
 | 레벨 | 10줄을 지울 때마다 1 올라갑니다 |
 | 낙하 속도 | 레벨 1은 1초에 한 칸이고, 레벨이 오를수록 빨라집니다 (레벨 20부터 고정) |
@@ -87,18 +94,39 @@ python3 -m http.server 8000
 규칙이 막는 것: 남의 기록 쓰기, 삭제, 내 최고 기록보다 낮거나 같은 점수, 10초 안에 다시 등록, 줄 수·레벨과 맞지 않는 불가능한 점수(예: 0줄에 1천만 점), 클라이언트가 정한 시각.
 한계: 점수 계산은 여전히 폰에서 하므로, 마음먹으면 "그럴듯한" 가짜 점수는 넣을 수 있어요. 익명 계정을 계속 새로 만들면 여러 줄을 차지할 수도 있고요. 완전히 막으려면 서버가 플레이 기록을 다시 계산해서 검증해야 해요.
 
+## 친구와 대전 (1:1)
+
+시작 화면의 **친구와 대전** → 한 명이 **방 만들기**를 누르고 **초대 링크 보내기**로 링크(`?room=코드`)를 보내거나 4글자 코드를 알려 주면, 친구가 링크를 열거나 코드를 넣고 **참가**해요. 둘이 모이면 3초 뒤 시작하고, 두 사람은 같은 순서의 블록을 받아요.
+
+| 지운 방식 | 상대에게 보내는 방해줄 |
+|---|---|
+| 1줄 / 2줄 / 3줄 / 4줄 | 0 / 1 / 2 / 4 |
+| T-spin 1줄 / 2줄 / 3줄 | 2 / 4 / 6 (mini: 0 / 1) |
+| 다른 블록 spin 1줄 / 2줄 / 3줄 | 1 / 2 / 3 |
+| Back-to-back | +1 |
+| 콤보 2~3 / 4~5 / 6~7 / 8~10 / 11+ | +1 / +2 / +3 / +4 / +5 |
+| 보드를 전부 비움 (all clear) | +10 |
+
+- 받은 방해줄은 바로 올라오지 않고 보드 왼쪽 빨간 막대로 먼저 보여요. 줄을 못 지우고 블록을 놓으면 그때 올라와요 (블록 하나당 최대 8줄).
+- 그 전에 내가 줄을 지우면 내 공격이 먼저 빨간 막대를 깎고(상쇄), 남은 만큼만 상대에게 가요.
+- 먼저 꼭대기까지 쌓인 쪽이 져요. 대전 중에는 일시정지가 없고, 15초 동안 소식이 없으면 연결이 끊긴 것으로 보고 상대가 이겨요.
+
+설정 (한 번만): Firebase 콘솔 → **Realtime Database** → 데이터베이스 만들기 → 위치 **싱가포르 (asia-southeast1)** → 잠금 모드. 그다음 **규칙** 탭에 [`firebase/database.rules.json`](firebase/database.rules.json) 내용을 붙여 넣고 게시. 주소가 [`src/config.js`](src/config.js)의 `databaseURL`과 같은지 확인하세요. 랭킹과 같은 익명 계정을 쓰고, 추가 서버는 없어요.
+
+규칙이 막는 것: 로그인 안 한 접근, 방 목록 훑어보기, 사용 중인 방 뺏기, 세 번째 사람 참가, 상대 상태 고쳐 쓰기, 이상한 값. 한계: 공격 줄 수는 각자 폰에서 계산해서 보내므로 마음먹으면 속일 수 있어요 (친구끼리 쓰는 용도).
+
 ## 테스트
 ```
 npm test
 ```
 Node 내장 test runner(`node --test`)를 쓰므로 따로 설치할 패키지는 없습니다. 줄 삭제, 점수, 홀드, wall kick, 게임 오버 같은 규칙을 `tests/game.test.js`에서 확인합니다.
 
-### Firestore 규칙 테스트
+### Firebase 규칙 테스트
 ```
 npm install
 npm run test:rules
 ```
-[`firebase/firestore.rules`](firebase/firestore.rules)를 바꿨다면 콘솔에 게시하기 전에 이걸 돌려 보세요. 내 PC에서 Firestore emulator(가짜 DB)를 띄워서 정상 점수는 등록되고, 수정·삭제·이상한 값·다른 경로는 모두 거부되는지 [`firebase/rules.spec.js`](firebase/rules.spec.js)로 확인합니다. 실제 Firebase 프로젝트에는 접속하지 않아요 (`demo-` 프로젝트 ID). [Java 11 이상](https://adoptium.net/)이 필요합니다.
+[`firebase/firestore.rules`](firebase/firestore.rules)를 바꿨다면 콘솔에 게시하기 전에 이걸 돌려 보세요. 내 PC에서 Firestore emulator(가짜 DB)를 띄워서 정상 점수는 등록되고, 수정·삭제·이상한 값·다른 경로는 모두 거부되는지 [`firebase/rules.spec.js`](firebase/rules.spec.js)로 확인합니다. 대전 방 규칙([`firebase/database.rules.json`](firebase/database.rules.json))도 [`firebase/database.rules.spec.js`](firebase/database.rules.spec.js)로 함께 확인해요. 실제 Firebase 프로젝트에는 접속하지 않아요 (`demo-` 프로젝트 ID). [Java 11 이상](https://adoptium.net/)이 필요합니다.
 
 ## 로드맵
 작업 현황은 Notion의 Stackfall 작업 보드에서 관리합니다.

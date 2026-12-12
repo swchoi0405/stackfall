@@ -128,7 +128,7 @@ export class Sound {
     // Music state changes happen even while muted, so turning sound back on
     // later picks up the right tempo and no music runs after a game over.
     if (name === 'levelUp') this.setLevel(detail);
-    if (name === 'gameOver') this.stopMusic();
+    if (name === 'gameOver' || name === 'win') this.stopMusic();
     if (!this.ctx || !this.enabled) return;
     const t = this.ctx.currentTime;
     switch (name) {
@@ -156,6 +156,21 @@ export class Sound {
       }
       case 'levelUp':
         [523, 659, 784, 1047].forEach((f, k) => this.tone(f, t + 0.3 + k * 0.08, 0.15, { type: 'triangle', vol: 0.3 }));
+        break;
+      case 'garbage': // rows pushed up by the opponent
+        this.tone(110, t, 0.18, { type: 'sawtooth', vol: 0.18, slideTo: 70 });
+        break;
+      case 'warn': // garbage is on its way
+        this.tone(880, t, 0.05, { vol: 0.07 });
+        break;
+      case 'spin': // spin / back-to-back bonus
+        [784, 1175, 1568].forEach((f, k) => this.tone(f, t + k * 0.05, 0.1, { type: 'triangle', vol: 0.22 }));
+        break;
+      case 'count': // 3, 2, 1 before a versus round
+        this.tone(detail ? 880 : 440, t, 0.12, { vol: 0.12 });
+        break;
+      case 'win':
+        [523, 659, 784, 1047, 1319].forEach((f, k) => this.tone(f, t + k * 0.1, 0.2, { type: 'triangle', vol: 0.3 }));
         break;
       case 'gameOver':
         [392, 330, 262, 196].forEach((f, k) => this.tone(f, t + k * 0.18, 0.25, { vol: 0.14 }));

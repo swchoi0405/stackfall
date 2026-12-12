@@ -2,6 +2,8 @@
 import { COLS, ROWS, HIDDEN } from './board.js';
 import { SHAPES, COLORS, ID_TYPE } from './pieces.js';
 
+const GARBAGE_COLOR = '#7b8194'; // gray rows sent by the opponent
+
 // Match the canvas pixel size to its on-screen size (sharp on high-DPI phones).
 export function fitCanvas(canvas, cssWidth, cssHeight) {
   const dpr = window.devicePixelRatio || 1;
@@ -51,7 +53,7 @@ export function drawBoard(ctx, game, cell) {
   for (let r = HIDDEN; r < game.board.length; r++) {
     for (let c = 0; c < COLS; c++) {
       const id = game.board[r][c];
-      if (id) drawCell(ctx, c * cell, (r - HIDDEN) * cell, cell, COLORS[ID_TYPE[id]]);
+      if (id) drawCell(ctx, c * cell, (r - HIDDEN) * cell, cell, COLORS[ID_TYPE[id]] ?? GARBAGE_COLOR);
     }
   }
 
@@ -91,4 +93,35 @@ export function drawMini(ctx, type, boxX, boxY, boxW, boxH, dim = false) {
   ctx.globalAlpha = dim ? 0.35 : 1;
   for (const [c, r] of cells) drawCell(ctx, ox + (c - minC) * size, oy + (r - minR) * size, size, COLORS[type]);
   ctx.globalAlpha = 1;
+}
+
+// Versus: red bar on the left edge of the board = garbage rows about to rise.
+export function drawGarbageMeter(ctx, lines, cell) {
+  if (lines <= 0) return;
+  const h = Math.min(lines, ROWS) * cell;
+  const w = Math.max(4, cell * 0.2);
+  const bottom = ROWS * cell;
+  ctx.fillStyle = 'rgba(10, 11, 14, 0.6)';
+  ctx.fillRect(0, bottom - h - 2, w + 2, h + 2);
+  ctx.fillStyle = '#ff5468';
+  ctx.fillRect(0, bottom - h, w, h);
+  // one notch per row, so the number of rows can be counted
+  ctx.fillStyle = 'rgba(10, 11, 14, 0.55)';
+  for (let i = 1; i < Math.min(lines, ROWS); i++) ctx.fillRect(0, bottom - i * cell - 0.5, w, 1);
+}
+
+// Versus: the friend's board, small. rows = visible rows of cell ids (or null: nobody there yet).
+export function drawOpponent(ctx, rows, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  if (!rows) return;
+  const size = Math.min(w / COLS, h / ROWS);
+  const ox = (w - size * COLS) / 2;
+  for (let r = 0; r < rows.length && r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const id = rows[r][c];
+      if (!id) continue;
+      ctx.fillStyle = COLORS[ID_TYPE[id]] ?? GARBAGE_COLOR;
+      ctx.fillRect(ox + c * size, r * size, Math.ceil(size), Math.ceil(size));
+    }
+  }
 }
