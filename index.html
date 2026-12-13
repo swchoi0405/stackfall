@@ -41,9 +41,13 @@
           <div><span>LINES</span><strong id="lines">0</strong></div>
           <div><span>BEST</span><strong id="best">0</strong></div>
         </section>
-        <!-- Versus: the friend's board (replaces the score box while in versus mode) -->
-        <section id="opp-panel" class="panel opp-panel">
-          <canvas id="opp-board"></canvas>
+        <!-- Versus: the friends' boards, up to three (replaces the score box while in versus mode) -->
+        <section id="opp-panel" class="panel opp-panel" data-count="1">
+          <div class="opp-boards">
+            <div class="opp-slot"><canvas id="opp-board" class="opp-board"></canvas><span class="opp-tag"></span></div>
+            <div class="opp-slot" hidden><canvas class="opp-board"></canvas><span class="opp-tag"></span></div>
+            <div class="opp-slot" hidden><canvas class="opp-board"></canvas><span class="opp-tag"></span></div>
+          </div>
           <div class="opp-info">
             <h2 id="opp-name">상대</h2>
             <div><span>승 : 패</span><strong id="vs-score">0 : 0</strong></div>

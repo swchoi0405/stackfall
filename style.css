@@ -369,7 +369,7 @@ html.touch body.mode-gesture { --board-h: min(calc(100dvh - var(--pad-top) - var
 .opp-panel { display: none; }
 body.versus .stats { display: none; }
 body.versus .opp-panel { display: flex; flex-direction: column; gap: 6px; }
-#opp-board { display: block; width: 100%; aspect-ratio: 1 / 2; background: #0a0b0e; border: 1px solid var(--line); border-radius: 4px; }
+.opp-board { display: block; width: 100%; aspect-ratio: 1 / 2; background: #0a0b0e; border: 1px solid var(--line); border-radius: 4px; }
 .opp-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .opp-info h2 { margin: 0; color: var(--text); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opp-info div { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
@@ -400,7 +400,7 @@ body.versus .opp-panel { display: flex; flex-direction: column; gap: 6px; }
 /* Phone: the friend's board sits in the top row where the score box was. */
 @media (max-width: 600px) and (orientation: portrait) {
   body.versus .opp-panel { grid-area: stats; flex-direction: row; align-items: stretch; gap: 6px; }
-  body.versus #opp-board { width: auto; height: 100%; }
+  body.versus .opp-board { width: auto; height: 100%; }
   body.versus .opp-info { flex: 1; justify-content: center; gap: 1px; }
   body.versus .opp-info h2 { font-size: 0.7rem; }
   body.versus .opp-info strong { font-size: 0.75rem; }
@@ -408,10 +408,70 @@ body.versus .opp-panel { display: flex; flex-direction: column; gap: 6px; }
 /* Short screens (phone landscape, Flip cover screen) */
 @media (max-height: 520px) {
   html.touch body.versus .opp-panel { grid-area: stats; align-self: start; flex-direction: row; align-items: stretch; gap: 6px; }
-  html.touch body.versus #opp-board { width: auto; height: min(96px, 26dvh); }
-  html.touch body.versus .opp-info { flex: 1; justify-content: center; }
+  html.touch body.versus .opp-board { width: auto; height: min(96px, 19dvh); }
+  html.touch body.versus .opp-info { flex: 1; justify-content: center; gap: 0; }
+  html.touch body.versus .opp-info h2 { font-size: 0.7rem; }
+  html.touch body.versus .opp-info strong { font-size: 0.75rem; line-height: 1.15; }
+}
+/* Short and narrow (Flip cover screen): the box is only 96px wide, so show the numbers without labels. */
+@media (max-height: 520px) and (max-width: 480px) {
+  html.touch body.versus .opp-info { overflow: hidden; }
+  html.touch body.versus .opp-info span { display: none; }
+  html.touch body.versus .opp-info div { justify-content: flex-end; }
+  html.touch body.versus .opp-info h2 { font-size: 0.65rem; text-align: right; }
+  html.touch body.versus .opp-info strong { font-size: 0.68rem; }
 }
 .opp-info strong { white-space: nowrap; }
+/* ---------- Versus with two or three friends ---------- */
+/* One friend: the wrappers vanish, so the single board is laid out exactly as above. */
+.opp-boards, .opp-slot { display: contents; }
+.opp-slot[hidden], .opp-tag { display: none; }
+.primary-btn:disabled { opacity: 0.45; }
+
+/* Side column (tablet, small window): two boards per row, names under them. */
+.opp-panel[data-count="2"], .opp-panel[data-count="3"] { --opp-n: 2; }
+.opp-panel[data-count="3"] { --opp-n: 3; }
+.opp-panel:not([data-count="1"]) .opp-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.opp-panel:not([data-count="1"]) .opp-slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opp-panel:not([data-count="1"]) .opp-slot[hidden] { display: none; }
+.opp-panel:not([data-count="1"]) .opp-board { width: 100%; height: auto; aspect-ratio: 1 / 2; }
+.opp-panel:not([data-count="1"]) .opp-tag {
+  display: block; font-size: 0.55rem; color: var(--muted); text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Low window on a computer: all boards in one row so the box stays short. */
+@media (max-height: 620px) {
+  .opp-panel:not([data-count="1"]) .opp-boards { grid-template-columns: repeat(var(--opp-n), 1fr); }
+}
+/* Phone: a thin line with my time and attack, the small boards in a row below it. */
+@media (max-width: 600px) and (orientation: portrait) {
+  body.versus[data-opps="2"] .game, body.versus[data-opps="3"] .game { grid-template-columns: 1fr 1.75fr 1.5fr; }
+  body.versus .opp-panel:not([data-count="1"]) { flex-direction: column-reverse; align-items: stretch; justify-content: space-between; gap: 2px; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-boards { display: flex; justify-content: center; gap: 3px; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-slot { flex: 1 1 0; max-width: 27px; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-board { width: 100%; height: auto; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-tag,
+  body.versus .opp-panel:not([data-count="1"]) .opp-info h2,
+  body.versus .opp-panel:not([data-count="1"]) .opp-info div:first-of-type { display: none; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-info { flex: none; flex-direction: row-reverse; justify-content: space-between; gap: 4px; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-info span { font-size: 0.5rem; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-info strong { font-size: 0.62rem; }
+}
+/* Short screens (phone landscape, Flip cover): boards in a row, numbers under them. */
+@media (max-height: 520px) {
+  html.touch body.versus .opp-panel:not([data-count="1"]) { flex-direction: column; gap: 3px; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-boards { display: flex; justify-content: center; gap: 3px; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-slot { flex: 1 1 0; max-width: min(34px, 7.5dvh); }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-board { width: 100%; height: auto; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-tag,
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info h2,
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info div:first-of-type { display: none; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info { flex: none; flex-direction: row-reverse; justify-content: space-between; gap: 4px; overflow: visible; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info div { justify-content: flex-start; gap: 3px; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info span { font-size: 0.5rem; }
+  html.touch body.versus .opp-panel:not([data-count="1"]) .opp-info strong { font-size: 0.62rem; }
+}
 /* Versus screens stay short: control mode and install tips are on the normal start screen. */
 body.versus .mode-switch, body.versus .install-hint, body.versus .settings-open { display: none; }
 .vs #vs-share { margin-bottom: 2px; }
@@ -493,8 +553,19 @@ html.touch body.btn-180 .controls [data-action=rotateCW]  { grid-column: 7 / spa
   }
   body.versus .opp-info h2 { flex: 1; font-size: 0.85rem; }
   body.versus .opp-info div { gap: 6px; }
-  body.versus #opp-board {
+  body.versus .opp-board {
     width: auto; height: calc(var(--board-h) - 38px);
     border: 0; border-radius: 0; align-self: center;
   }
+  /* Two or three friends: half-size boards in a 2 x 2 block, a name over each. */
+  body.versus .opp-panel:not([data-count="1"]) .opp-boards {
+    display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start;
+    gap: 6px; padding: 6px; height: calc(var(--board-h) - 38px);
+  }
+  body.versus .opp-panel:not([data-count="1"]) .opp-slot { flex-direction: column-reverse; gap: 2px; }
+  body.versus .opp-panel:not([data-count="1"]) .opp-board {
+    width: auto; height: calc((var(--board-h) - 38px - 18px) / 2 - 16px);
+    border: 1px solid var(--line); border-radius: 4px;
+  }
+  body.versus .opp-panel:not([data-count="1"]) .opp-tag { font-size: 0.7rem; height: 14px; line-height: 14px; color: var(--text); }
 }

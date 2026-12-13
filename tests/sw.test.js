@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { VERSION, parseVersion, latestVersion } from '../src/version.js';
 
 test('activate deletes only old stackfall- caches, not other apps on the same origin', async () => {
   const src = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -22,4 +23,20 @@ test('activate deletes only old stackfall- caches, not other apps on the same or
   handlers.activate({ waitUntil: (p) => { done = p; } });
   await done;
   assert.deepEqual([...store].sort(), ['my-notes', 'other-app-v1', 'workbox-precache', current].sort());
+});
+
+test('page version and service worker cache name move together', () => {
+  const src = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.equal(src.match(/const CACHE = '([^']+)'/)[1], `stackfall-${VERSION}`);
+  assert.ok(src.includes("'./src/version.js'"));
+  const own = readFileSync(new URL('../src/version.js', import.meta.url), 'utf8');
+  assert.equal(parseVersion(own), VERSION);
+});
+
+test('latestVersion reads the live version, and gives null when it cannot', async () => {
+  const ok = async () => ({ ok: true, text: async () => "export const VERSION = 'v99';" });
+  assert.equal(await latestVersion(ok), 'v99');
+  assert.equal(await latestVersion(async () => ({ ok: false, text: async () => '' })), null);
+  assert.equal(await latestVersion(async () => { throw new Error('offline'); }), null);
+  assert.equal(await latestVersion(async () => ({ ok: true, text: async () => '<html>404</html>' })), null);
 });

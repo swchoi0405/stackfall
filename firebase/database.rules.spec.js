@@ -77,3 +77,54 @@ describe('rejected', () => {
     await assertFails(update(p, { t: 123 }));
   });
 });
+
+// Up to four players: the host plus the seats guest, g2, g3.
+describe('four players', () => {
+  const sit = (uid, seat) => update(ref(db(uid), 'rooms/ABCD'), { [seat]: uid, [`p/${uid}`]: me({ board: '2' }) });
+
+  test('second, third and fourth player each take a free seat', async () => {
+    await assertSucceeds(sit('bob', 'guest'));
+    await assertSucceeds(sit('carol', 'g2'));
+    await assertSucceeds(sit('dave', 'g3'));
+  });
+  test('fifth player finds no seat', async () => {
+    await sit('bob', 'guest'); await sit('carol', 'g2'); await sit('dave', 'g3');
+    for (const seat of ['guest', 'g2', 'g3']) await assertFails(sit('erin', seat));
+    await assertFails(update(ref(db('erin'), 'rooms/ABCD'), { g4: 'erin', 'p/erin': me() }));
+  });
+  test('one player cannot hold two seats', async () => {
+    await sit('bob', 'guest');
+    await assertFails(update(ref(db('bob'), 'rooms/ABCD'), { g2: 'bob' }));
+    await assertFails(update(ref(db('bob'), 'rooms/ABCD'), { g3: 'bob' }));
+    await assertFails(update(ref(db('alice'), 'rooms/ABCD'), { g2: 'alice' })); // nor the host
+  });
+  test('a seat cannot be given to someone else or taken over', async () => {
+    await assertFails(update(ref(db('bob'), 'rooms/ABCD'), { g2: 'carol' }));
+    await sit('carol', 'g2');
+    await assertFails(update(ref(db('bob'), 'rooms/ABCD'), { g2: 'bob' }));
+    await assertFails(remove(ref(db('bob'), 'rooms/ABCD/g2')));
+  });
+  test('third player updates own state and leaves', async () => {
+    await sit('carol', 'g2');
+    await assertSucceeds(update(ref(db('carol'), 'rooms/ABCD/p/carol'), { phase: 'playing', board: '0'.repeat(200), t: serverTimestamp() }));
+    await assertSucceeds(remove(ref(db('carol'), 'rooms/ABCD/p/carol')));
+    await assertSucceeds(remove(ref(db('carol'), 'rooms/ABCD/g2')));
+    await assertSucceeds(sit('dave', 'g2')); // the seat is free again
+  });
+  test('attack numbers per seat', async () => {
+    await sit('bob', 'guest');
+    const p = ref(db('bob'), 'rooms/ABCD/p/bob');
+    await assertSucceeds(update(p, { sent: 6, atk: { host: 4, g2: 2 }, t: serverTimestamp() }));
+    await assertSucceeds(update(p, { atk: null, sent: 0, t: serverTimestamp() })); // new round
+    await assertFails(update(p, { atk: { carol: 4 }, t: serverTimestamp() }));
+    await assertFails(update(p, { atk: { host: -1 }, t: serverTimestamp() }));
+    await assertFails(update(p, { atk: { host: 'many' }, t: serverTimestamp() }));
+    await assertFails(update(p, { atk: { host: 2000000 }, t: serverTimestamp() }));
+    await assertFails(update(p, { atk: 5, t: serverTimestamp() }));
+  });
+  test('nobody writes another player attack numbers', async () => {
+    await sit('bob', 'guest'); await sit('carol', 'g2');
+    await assertFails(update(ref(db('carol'), 'rooms/ABCD/p/bob'), { atk: { host: 99 } }));
+    await assertFails(set(ref(db('carol'), 'rooms/ABCD/p/bob/atk/host'), 99));
+  });
+});
