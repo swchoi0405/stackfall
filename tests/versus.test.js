@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS, clockText, SPEED_UP_EVERY_MS, Room, SEATS, MAX_PLAYERS, READY_MARK } from '../src/versus-net.js';
+import { cleanCode, validCode, randomCode, encodeBoard, decodeBoard, setAt, seededRng, CODE_CHARS, clockText, SPEED_UP_EVERY_MS, Room, SEATS, MAX_PLAYERS, READY_MARK, hangulToKeys } from '../src/versus-net.js';
 import { Game } from '../src/game.js';
 
 test('room codes: 4 easy-to-read characters', () => {
@@ -112,4 +112,23 @@ test('a room has four seats; others() lists the seated players that are present'
 test('the ready mark fits the board rule on the server (digits only) and is not a board', () => {
   assert.match(READY_MARK, /^[0-9]{1,9}$/);
   assert.deepEqual(decodeBoard(READY_MARK), []);
+});
+
+test('room code typed with the keyboard in Korean mode', () => {
+  assert.equal(hangulToKeys('ㅏㅡ27'), 'km27'); // K M 2 7
+  assert.equal(hangulToKeys('가나'), 'rksk'); // R K S K
+  assert.equal(hangulToKeys('닭'), 'ekfr'); // two last consonants = two keys
+  assert.equal(hangulToKeys('뷁'), 'qnpfr'); // compound vowel + compound last consonant
+  assert.equal(hangulToKeys('ㄲㅃ'), 'RQ'); // shift letters
+  assert.equal(hangulToKeys('AB12'), 'AB12');
+  assert.equal(cleanCode('ㅏㅡ27'), 'KM27');
+  assert.equal(cleanCode('가나'), 'RKSK');
+  assert.equal(cleanCode('ㅎㅗㄹ7'), 'GHF7');
+  assert.equal(cleanCode('홅'), 'GHFX');
+  assert.ok(validCode(cleanCode('ㅎㅗㄹ7')));
+  // every key of the Korean layout maps to a single Latin letter
+  const keys = 'qwertyuiopasdfghjklzxcvbnm';
+  const hangul = 'ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡ';
+  assert.equal(hangulToKeys(hangul), keys);
+  assert.equal(hangulToKeys('ㅃㅉㄸㄲㅆㅒㅖ'), 'QWERTOP');
 });

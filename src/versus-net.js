@@ -32,8 +32,34 @@ export function versusEnabled() {
   return Boolean(FIREBASE.apiKey && FIREBASE.databaseURL);
 }
 
+// A Korean keyboard types Hangul on the same keys as the Latin letters (ㄱ on R, ㅏ on K).
+// Turn Hangul back into the keys that were pressed, so a room code typed with the
+// keyboard in Korean mode still works: "가" -> "rk", "ㅏㅡ" -> "km".
+const KEY_CHO = ['r', 'R', 's', 'e', 'E', 'f', 'a', 'q', 'Q', 't', 'T', 'd', 'w', 'W', 'c', 'z', 'x', 'v', 'g'];
+const KEY_JUNG = ['k', 'o', 'i', 'O', 'j', 'p', 'u', 'P', 'h', 'hk', 'ho', 'hl', 'y', 'n', 'nj', 'np', 'nl', 'b', 'm', 'ml', 'l'];
+const KEY_JONG = ['', 'r', 'R', 'rt', 's', 'sw', 'sg', 'e', 'f', 'fr', 'fa', 'fq', 'ft', 'fx', 'fv', 'fg', 'a', 'q', 'qt', 't', 'T', 'd', 'w', 'c', 'z', 'x', 'v', 'g'];
+// Single letters ㄱ(U+3131) .. ㅣ(U+3163), in Unicode order.
+const KEY_JAMO = ['r', 'R', 'rt', 's', 'sw', 'sg', 'e', 'E', 'f', 'fr', 'fa', 'fq', 'ft', 'fx', 'fv', 'fg', 'a', 'q', 'Q', 'qt', 't', 'T', 'd', 'w', 'W', 'c', 'z', 'x', 'v', 'g',
+  'k', 'o', 'i', 'O', 'j', 'p', 'u', 'P', 'h', 'hk', 'ho', 'hl', 'y', 'n', 'nj', 'np', 'nl', 'b', 'm', 'ml', 'l'];
+export const HANGUL = /[\u3131-\u3163\uAC00-\uD7A3]/;
+export function hangulToKeys(text) {
+  let out = '';
+  for (const ch of String(text ?? '')) {
+    const c = ch.codePointAt(0);
+    if (c >= 0xac00 && c <= 0xd7a3) {
+      const i = c - 0xac00; // syllable = first consonant * 588 + vowel * 28 + last consonant
+      out += KEY_CHO[Math.floor(i / 588)] + KEY_JUNG[Math.floor((i % 588) / 28)] + KEY_JONG[i % 28];
+    } else if (c >= 0x3131 && c <= 0x3163) {
+      out += KEY_JAMO[c - 0x3131];
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 export function cleanCode(raw) {
-  return String(raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
+  return hangulToKeys(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 }
 
 export function validCode(code) {
