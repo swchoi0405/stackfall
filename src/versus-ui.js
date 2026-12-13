@@ -8,7 +8,7 @@
 //   over     my stack reached the top        won   I am the last one playing
 // Attacks: every attack goes to one random opponent who is still playing. I publish how
 // many lines I sent to each seat so far ("atk"), each receiver applies the increase.
-import { Room, versusEnabled, cleanCode, validCode, encodeBoard, decodeBoard, seededRng, clockText, READY_MARK, MAX_PLAYERS } from './versus-net.js';
+import { Room, versusEnabled, cleanCode, validCode, encodeBoard, decodeBoard, seededRng, clockText, READY_MARK, MAX_PLAYERS, HANGUL } from './versus-net.js';
 import { cleanName } from './leaderboard.js';
 import { HIDDEN } from './board.js';
 import { SHAPES, TYPE_ID } from './pieces.js';
@@ -515,7 +515,24 @@ export function setupVersus(app) {
       return r;
     });
   });
-  codeInput.addEventListener('input', () => { codeInput.value = cleanCode(codeInput.value); });
+  // Room codes are Latin letters, but with the keyboard in Korean mode the same keys type Hangul.
+  // cleanCode() reads Hangul as the keys that were pressed. The field is rewritten only while
+  // no Hangul letter is being put together: changing it in the middle confuses the keyboard.
+  let composing = false;
+  function tidyCode() {
+    if (composing) return;
+    const clean = cleanCode(codeInput.value);
+    if (codeInput.value !== clean) codeInput.value = clean;
+  }
+  function codeHint() {
+    if (view !== 'lobby') return;
+    if (HANGUL.test(codeInput.value)) status.textContent = `한글 자판이어도 괜찮아요. 코드: ${cleanCode(codeInput.value)}`;
+    else if (status.textContent.startsWith('한글 자판')) status.textContent = '';
+  }
+  codeInput.addEventListener('compositionstart', () => { composing = true; });
+  codeInput.addEventListener('compositionend', () => { composing = false; setTimeout(() => { tidyCode(); codeHint(); }, 0); });
+  codeInput.addEventListener('input', (e) => { if (!e.isComposing) tidyCode(); codeHint(); });
+  codeInput.addEventListener('blur', () => { composing = false; tidyCode(); codeHint(); });
   // One button, two jobs: 재대결 on the result screen, 시작 for the host in the room.
   rematchBtn.addEventListener('click', () => {
     if (!room) return;
