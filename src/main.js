@@ -77,6 +77,7 @@ function showOverlay(title, text, button) {
   $('overlay-text').textContent = text;
   $('overlay-btn').textContent = button || '';
   $('overlay-btn').hidden = !button; // versus screens bring their own buttons
+  $('restart-btn').hidden = true; // only the solo pause screen shows it (togglePause)
   overlay.classList.remove('hidden');
 }
 
@@ -139,6 +140,7 @@ function togglePause() {
   if (game.paused) {
     sound.pauseMusic();
     showOverlay('일시정지', '', '계속하기');
+    $('restart-btn').hidden = false;
   } else {
     sound.resumeMusic();
     overlay.classList.add('hidden');
@@ -158,6 +160,18 @@ function primary() {
 }
 
 $('overlay-btn').addEventListener('click', primary);
+
+// 다시하기: throw away the paused game and start a fresh one (solo only,
+// versus has no pause). A score better than the record still counts as best.
+function restartGame() {
+  if (state !== 'playing' || !game.paused || versus.active()) return;
+  if (game.score > best) {
+    best = game.score;
+    localStorage.setItem(BEST_KEY, String(best));
+  }
+  startGame();
+}
+$('restart-btn').addEventListener('click', restartGame);
 $('pause-btn').addEventListener('click', togglePause);
 
 // Sound on/off: top bar button or the M key.
