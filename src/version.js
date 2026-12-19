@@ -1,6 +1,6 @@
 // The version of the code this page is running. Keep it equal to CACHE in sw.js
 // (tests/sw.test.js checks that), and raise both with every release.
-export const VERSION = 'v12';
+export const VERSION = 'v13';
 
 export function parseVersion(text) {
   const m = /VERSION = '([\w.-]+)'/.exec(String(text));
